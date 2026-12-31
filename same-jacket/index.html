@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>same-jacket: catch your character changing clothes between shots</title>
+<meta name="description" content="Paste your AI video shot prompts and see where a character changes hair, clothes or props.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<style>
+:root { --bg:#fbeee6; --ink:#2a1416; --field:#fffaf6; --line:#d3b3a6; --accent:#0a7c86; --font:system-ui, "Segoe UI", sans-serif; --wide:1060px; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--font); }
+main { max-width: var(--wide, 920px); margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: clamp(30px, 6.5vw, 50px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; margin: 32px 0 10px; }
+p { margin: 0 0 14px; max-width: 64ch; }
+label { display: block; font-weight: 650; margin: 14px 0 4px; }
+textarea, input[type=text], input[type=number], select { width: 100%; font: 16px/1.5 var(--font); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: var(--round, 4px); padding: 10px 12px; }
+textarea { min-height: 170px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+button { font: 650 15px var(--font); min-height: 44px; padding: 9px 16px; color: var(--ink); background: var(--field); border: 1px solid var(--ink); border-radius: var(--round, 4px); cursor: pointer; }
+button.main { background: var(--ink); color: var(--bg); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.fields { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.drop { border: 2px dashed var(--line); border-radius: var(--round, 4px); padding: 14px 16px; margin: 14px 0; }
+.drop.over { border-color: var(--accent); }
+.drop label { margin-top: 0; }
+.big { font-size: clamp(24px, 5vw, 38px); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; margin: 26px 0 12px; max-width: 26ch; text-wrap: balance; }
+.soft { opacity: .78; }
+.scroll { overflow-x: auto; }
+canvas.view { display: block; width: 100%; height: auto; }
+table { border-collapse: collapse; font-size: 15px; } th, td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); min-width: 110px; } th:first-child { min-width: 90px; } td.changed { background: #ffc9bd; font-weight: 650; } td.gone { color: #8a6a60; } td.new { background: #cfeef0; }
+</style>
+</head>
+<body>
+<main>
+<h1>Is your character still wearing the same jacket?</h1>
+<p>Paste your AI video prompts, one shot per line. Every change of hair, clothes or props shows up in the grid.</p>
+<label for="text">Shot prompts, one per line</label>
+<textarea id="text" style="min-height:220px"></textarea>
+<label for="names">Character names, if it misses any</label>
+<input type="text" id="names" placeholder="Mara, the old fisherman">
+<div class="row"><button id="demo">Try made-up prompts</button></div>
+<div id="out" aria-live="polite"></div>
+<p class="soft">It reads the words in your prompts, not the finished clips. It knows common English words for clothes, hair and props. Nothing you paste leaves this page.</p>
+</main>
+<script id="core">
+'use strict';
+const SANS = 'system-ui, "Segoe UI", Inter, sans-serif', MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace', SERIF = 'Georgia, "Times New Roman", serif';
+function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > max) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+function clip(ctx, text, max) { let s = String(text); if (ctx.measureText(s).width <= max) return s; while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }
+const PARTS = {
+  hair: 'hair|ponytail|braids?|bun|dreadlocks|curls|mohawk|afro|bangs', eyes: 'eyes', beard: 'beard|moustache|mustache|stubble|goatee',
+  head: 'hat|cap|beanie|helmet|hood|crown|headscarf|bandana|fedora|beret', glasses: 'glasses|sunglasses|spectacles|goggles|eyepatch',
+  outer: 'jacket|coat|raincoat|trench ?coat|blazer|cloak|cape|parka|overcoat|cardigan|vest|robe|armou?r|spacesuit|suit|uniform|overalls|jumpsuit',
+  top: 'shirt|t-shirt|tee|hoodie|sweater|jumper|blouse|tank top|turtleneck|dress|gown|kimono|tunic', legs: 'jeans|trousers|pants|skirt|shorts|leggings|kilt',
+  feet: 'boots|shoes|sneakers|sandals|heels|slippers', extra: 'scarf|necklace|tie|bow tie|gloves|belt|backpack|satchel|bag|umbrella|sword|lantern|camera|ring|watch|earrings?|scar|tattoo',
+};
+const NAME = { outer: 'jacket or suit', top: 'top or dress', extra: 'props', head: 'hat', legs: 'legs', feet: 'shoes' };
+// Words that describe a thing, so "a worn red leather jacket" keeps all of "worn red leather".
+const DESCRIBES = new Set(`red blue green yellow orange purple pink black white grey gray brown navy teal crimson scarlet maroon burgundy gold golden silver beige tan cream olive khaki turquoise blonde blond auburn ginger brunette dark light pale bright deep faded neon long short shoulder-length shaved messy curly wavy straight braided tied slicked wet thick thin bushy trimmed full round square oversized baggy tight fitted torn ripped worn tattered old new vintage muddy clean dirty dusty leather denim wool woolen woollen cotton silk linen fur velvet knitted plaid striped checkered floral polka-dot hooded sleeveless long-sleeved puffy padded heavy patched high-heeled knee-high ankle running hiking rubber wide-brimmed straw baseball fishing pilot military school lab hazel amber small large big tiny double-breasted three-piece salt-and-pepper bald greying graying aviator reading mirrored brass wooden rusty paper`.split(' '));
+const NOT_NAMES = new Set('The A An In On At As He She They It His Her Their Its Shot Scene Close Wide Medium Cut Camera Slow Then Now And But With Extreme Low High Over Aerial Tracking Pan Zoom Night Day Morning Evening Same Later Cinematic Establishing Inside Outside Rain Sunset Sunrise Dawn Dusk Interior Exterior INT EXT'.split(' '));
+
+const readShots = text => text.split(/\r?\n/).map(l => l.replace(/^\s*(?:shot|scene|clip)?\s*#?\d+\s*[.):-]?\s*/i, '').trim()).filter(l => /\p{L}/u.test(l));
+const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// A name is a capitalised word that turns up in two shots or more.
+function findNames(shots, extra = '') {
+  const given = extra.split(',').map(s => s.trim()).filter(Boolean), seen = new Map();
+  shots.forEach((s, i) => { for (const m of s.matchAll(/\b[A-Z][a-z]{2,}\b/g)) if (!NOT_NAMES.has(m[0]) && !Object.values(PARTS).some(p => new RegExp(`^(?:${p})$`, 'i').test(m[0]))) (seen.get(m[0]) || seen.set(m[0], new Set()).get(m[0])).add(i); });
+  const found = [...seen].filter(([, at]) => at.size > 1).sort((a, b) => b[1].size - a[1].size).map(([n]) => n);
+  return [...new Set([...given, ...found])].slice(0, 6);
+}
+
+function readLook(shot, names) {
+  // Which name was mentioned last before a given spot? With none before it, the first one after.
+  const at = names.flatMap(n => [...shot.matchAll(new RegExp(`(?<![\\p{L}])${escapeRe(n)}(?![\\p{L}])`, 'giu'))].map(m => ({ n, i: m.index }))).sort((a, b) => a.i - b.i);
+  const owner = i => { const before = at.filter(x => x.i <= i); return before.length ? before[before.length - 1].n : at.length ? at[0].n : null; };
+  const looks = new Map(at.map(x => [x.n, {}]));
+  for (const [part, words] of Object.entries(PARTS)) for (const m of shot.matchAll(new RegExp(`(?<![\\w-])(?:${words})(?![\\w-])`, 'gi'))) {
+    const who = owner(m.index); if (!who) continue;
+    const said = shot.slice(0, m.index).split(/([,.;:])/).pop().trim().split(/\s+/), keep = [];
+    while (said.length && (DESCRIBES.has(said[said.length - 1].toLowerCase()) || (keep.length && said[said.length - 1].toLowerCase() === 'and' && said.length > 1 && DESCRIBES.has(said[said.length - 2].toLowerCase())))) keep.unshift(said.pop().toLowerCase());
+    const list = looks.get(who)[part] || (looks.get(who)[part] = []), text = [...keep, m[0].toLowerCase()].join(' '); if (!list.includes(text)) list.push(text);
+  }
+  return looks;
+}
+const same = (a, b) => { const bag = s => s.replace(/gray/g, 'grey').split(' ').filter(w => w !== 'and').sort().join(' '); return bag(a) === bag(b); };
+// "red jacket" after "worn red leather jacket" says less, but it doesn't say anything different.
+const agrees = (a, b) => { const x = a.replace(/gray/g, 'grey').split(' '), y = b.replace(/gray/g, 'grey').split(' '); return same(a, b) || x.every(w => y.includes(w)) || y.every(w => x.includes(w)); };
+
+function checkShots(text, extra) {
+  const shots = readShots(text), names = findNames(shots, extra), looks = shots.map(s => readLook(s, names)), people = [];
+  for (const name of names) {
+    const inShot = looks.map(l => l.get(name) || null), rows = [];
+    for (const part of Object.keys(PARTS)) {
+      let last = null; const cells = inShot.map(l => { if (!l) return { state: 'away' }; const now = l[part]; if (!now) return { state: last ? 'gone' : 'none', text: '' };
+        const text = now.join(', '); const state = !last ? 'first' : now.some(n => last.some(o => agrees(n, o))) ? 'same' : 'changed'; if (state !== 'same' || !last.some(o => o.length > text.length)) last = now; return { state, text }; });
+      if (cells.some(c => c.text)) rows.push({ part, name: NAME[part] || part, cells });
+    }
+    people.push({ name, shots: inShot.filter(Boolean).length, rows, changes: rows.reduce((n, r) => n + r.cells.filter(c => c.state === 'changed').length, 0), dropped: rows.reduce((n, r) => n + r.cells.filter(c => c.state === 'gone').length, 0) });
+  }
+  return { shots, people: people.filter(p => p.rows.length) };
+}
+const headline = r => { const n = r.people.reduce((s, p) => s + p.changes, 0); return !r.people.length ? "I couldn't find a character" : n ? `${r.people.reduce((a, b) => (b.changes > a.changes ? b : a)).name} changed ${n === 1 ? 'once' : n + ' times'} in ${r.shots.length} shots` : `Nobody changed in ${r.shots.length} shots`; };
+
+const DEMO = `1. Wide shot, Mara with short black hair walks along the pier in a yellow raincoat and rubber boots, carrying a brass lantern
+2. Close-up of Mara, short black hair, yellow raincoat, looking at the sea
+3. Mara holds up the brass lantern, long black hair blowing, red jacket, storm behind her
+4. Low angle, Mara climbs the ladder in a yellow raincoat and leather boots
+5. Mara at the top, short black hair, yellow raincoat, wooden lantern in her hand`;
+
+function cardSize(r) { const p = lead(r); return { w: 1400, h: 196 + (p ? p.rows.length : 0) * 104 + 60 }; }
+const lead = r => [...r.people].sort((a, b) => b.changes - a.changes)[0];
+function drawCard(ctx, r) {
+  const { w, h } = cardSize(r), p = lead(r); ctx.fillStyle = '#fbeee6'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#2a1416'; ctx.font = `700 50px ${SANS}`; ctx.fillText(headline(r), 48, 84); if (!p) return;
+  const cols = Math.min(6, r.shots.length), left = 220, cw = (w - left - 48) / cols;
+  ctx.font = `600 24px ${SANS}`; for (let i = 0; i < cols; i++) ctx.fillText(`Shot ${i + 1}`, left + i * cw + 12, 156);
+  p.rows.forEach((row, k) => { const y = 176 + k * 104; ctx.fillStyle = '#2a1416'; ctx.font = `600 24px ${SANS}`; ctx.fillText(clip(ctx, row.name, left - 60), 48, y + 56);
+    row.cells.slice(0, cols).forEach((c, i) => { const x = left + i * cw; ctx.fillStyle = c.state === 'changed' ? '#e8482f' : c.text ? '#fffaf6' : '#f4dfd4'; ctx.fillRect(x, y, cw - 8, 96); ctx.fillStyle = c.state === 'changed' ? '#fff' : '#2a1416'; ctx.font = `${c.state === 'changed' ? 700 : 400} 23px ${SANS}`; if (c.state === 'gone') { ctx.fillStyle = '#a98576'; ctx.fillText('not said', x + 12, y + 56); } else wrap(ctx, c.text || '', cw - 32).slice(0, 3).forEach((l, n, all) => ctx.fillText(clip(ctx, l, cw - 30), x + 12, y + 56 - (all.length - 1) * 14 + n * 28)); }); });
+}
+</script>
+<script id="ui">
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+function download(name, text, type = 'text/plain') { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(new Blob([text], { type })); a.click(); }
+// Shows the tool's own picture on the page and saves the same thing.
+function paintInto(canvas, size, draw) { canvas.width = size.w; canvas.height = size.h; draw(canvas.getContext('2d')); }
+function savePicture(name, size, draw) { const c = document.createElement('canvas'); paintInto(c, size, draw); const a = document.createElement('a'); a.download = name + '.png'; a.href = c.toDataURL('image/png'); a.click(); }
+function onDrop(box, input, take) {
+  input.addEventListener('change', () => input.files.length && take([...input.files]));
+  for (const n of ['dragenter', 'dragover']) box.addEventListener(n, e => { e.preventDefault(); box.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) box.addEventListener(n, () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+}
+function show() {
+  const out = $('out'); out.replaceChildren(); if (!$('text').value.trim()) return;
+  const r = checkShots($('text').value, $('names').value); out.append(el('div', 'big', headline(r)));
+  if (!r.people.length) { out.append(el('p', '', 'Name your character the same way in every line, or type the name above.')); return; }
+  const b = el('button', '', 'Save picture'); b.onclick = () => savePicture('same-jacket', cardSize(r), x => drawCard(x, r)); const row = el('div', 'row'); row.append(b); out.append(row);
+  for (const p of r.people) {
+    out.append(el('h2', '', p.name)); const wrapper = el('div', 'scroll'), t = el('table'), head = el('tr'); head.append(el('th', '', '')); r.shots.forEach((s, i) => { const th = el('th', '', `Shot ${i + 1}`); th.title = s; head.append(th); }); t.append(head);
+    for (const line of p.rows) { const tr = el('tr'); tr.append(el('th', '', line.name)); for (const c of line.cells) tr.append(el('td', c.state === 'changed' ? 'changed' : c.state === 'gone' ? 'gone' : '', c.state === 'gone' ? 'not said' : c.state === 'away' ? '(not in shot)' : c.text)); t.append(tr); }
+    wrapper.append(t); out.append(wrapper); if (p.dropped) out.append(el('p', 'soft', '"Not said" means the prompt leaves it out, so the model has to guess.'));
+  }
+}
+$('text').oninput = $('names').oninput = show;
+$('demo').onclick = () => { $('text').value = DEMO; show(); };
+</script>
+</body>
+</html>

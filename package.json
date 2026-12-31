@@ -1,0 +1,41 @@
+{
+  "name": "little-oddities-side-quest",
+  "version": "1.0.0",
+  "description": "Small free tools for people who make videos, websites and AI things.",
+  "license": "MIT",
+  "author": "@Kiropyyy (https://x.com/Kiropyyy)",
+  "homepage": "https://eltz0.github.io/little-oddities-side-quest/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eltz0/little-oddities-side-quest.git"
+  },
+  "keywords": [
+    "youtube",
+    "video-editing",
+    "creator-tools",
+    "marketing",
+    "cli"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "build": "node src/build.js"
+  },
+  "bin": {
+    "little-oddities-side-quest": "run.js"
+  },
+  "files": [
+    "run.js",
+    "cli.js",
+    "lastyear/",
+    "yes-receipt/",
+    "straightstory/",
+    "final-final/",
+    "last-look/",
+    "mixed-footage/",
+    "!**/demo.png",
+    "!**/*.test.js"
+  ]
+}

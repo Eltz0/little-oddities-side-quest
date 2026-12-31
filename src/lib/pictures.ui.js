@@ -1,0 +1,3 @@
+// Opens pictures and shrinks them to the size the checks work on. Nothing is uploaded.
+async function openPicture(file) { const url = URL.createObjectURL(file), img = new Image(); img.src = url; try { await img.decode(); } catch { throw new Error(`${file.name} isn't a picture this browser can open`); } return img; }
+function pixelsOf(source, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); const sw = source.naturalWidth || source.videoWidth || source.width, sh = source.naturalHeight || source.videoHeight || source.height, k = Math.max(w / sw, h / sh); x.drawImage(source, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k); return x.getImageData(0, 0, w, h).data; }

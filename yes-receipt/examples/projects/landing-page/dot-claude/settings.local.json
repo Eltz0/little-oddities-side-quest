@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npx:*)",
+      "Bash(vercel --prod)",
+      "Bash(git push origin main)",
+      "Bash(node -e:*)",
+      "WebFetch",
+      "Edit",
+      "Bash(cat:*)",
+      "Bash(find . -name \"*.map\" -delete)"
+    ]
+  }
+}

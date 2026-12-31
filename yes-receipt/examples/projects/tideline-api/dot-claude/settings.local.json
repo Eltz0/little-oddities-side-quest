@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm test:*)",
+      "Bash(npm run build:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(rm -rf dist)",
+      "Bash(rm:*)",
+      "Bash(PGPASSWORD=not-a-real-password psql -h db.tideline.example -U app -c \"select 1\")",
+      "Bash(curl -H \"Authorization: Bearer made-up-token-0000000000\" https://api.tideline.example/orders)",
+      "Bash(docker compose:*)",
+      "Bash(kubectl get pods:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "WebFetch(domain:docs.tideline.example)",
+      "mcp__notes__*"
+    ],
+    "deny": [
+      "Read(./.env)"
+    ]
+  }
+}

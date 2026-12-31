@@ -1,0 +1,5 @@
+module.exports = { title: 'the question your comments keep asking', about: 'Paste your comments and see which questions come up again and again in different words.', h1: 'What do your viewers keep asking?', lead: 'Paste the comments from your videos. Questions that ask the same thing in different words get counted together, so the next video idea is at the top.',
+vars: '--bg:#dff3ec; --ink:#0d2b25; --field:#f6fdfa; --line:#8dbcae; --accent:#e0592a; --font:system-ui, "Segoe UI", sans-serif;', libs: ['draw', 'words', 'alike'],
+css: '.q { background: #f6fdfa; border-radius: 14px 14px 14px 2px; padding: 14px 18px; margin: 0 0 12px; } .q strong { font-size: 19px; } .q ul { margin: 8px 0 0; padding-left: 20px; }',
+body: `<label for="text">Comments, copied from the page or one per line</label><textarea id="text" style="min-height:220px"></textarea><div class="row"><button id="demo">Try made-up comments</button></div><div id="out" aria-live="polite"></div>`,
+note: 'It groups by shared words, so two questions with no words in common stay apart. It works best in English. Nothing you paste leaves this page.' };

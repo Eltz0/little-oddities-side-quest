@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Did the bot keep its story straight?</title>
+<style>
+  body { margin: 0; background: #dfe6ea; padding: 24px 12px 48px; display: grid; justify-items: center; gap: 14px; }
+  canvas { width: min(100%, 600px); height: auto; border-radius: 10px; }
+  button { font: 600 16px system-ui, sans-serif; padding: 11px 18px; border: 0; border-radius: 6px; background: #17324d; color: #fff; cursor: pointer; margin-bottom: 24px; }
+  button:focus-visible { outline: 3px solid #e08a00; outline-offset: 3px; }
+</style>
+<main id="out" style="display:contents"></main>
+<script id="core">
+function clip(ctx, s, max) { if (ctx.measureText(s).width <= max) return s; while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }
+function wrapLines(ctx, s, max) { const out = []; let line = ''; for (const w of s.split(' ')) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > max && line) { out.push(line); line = w; } else line = t; } out.push(line); return out; }
+// One picture per question. r is what compare() in lib.js returns.
+function storySize(r) { return { w: 1200, h: 250 + r.rows.length * 118 }; }
+function drawStory(ctx, r) {
+  const { w, h } = storySize(r), sans = 'system-ui, "Segoe UI", Inter, sans-serif';
+  ctx.fillStyle = '#f4f7f8'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#17324d'; ctx.fillRect(0, 0, w, 168);
+  ctx.fillStyle = '#fff'; ctx.font = `700 44px ${sans}`;
+  ctx.fillText(clip(ctx, r.question, w - 100), 50, 76);
+  ctx.fillStyle = '#a9c4da'; ctx.font = `400 30px ${sans}`;
+  ctx.fillText(`${r.expected ? 'Should say' : 'Usually says'}: ${r.usual}`, 50, 128);
+  r.rows.forEach((row, i) => {
+    const y = 198 + i * 118, off = row.off, none = !!row.error;
+    ctx.fillStyle = off ? '#c4321f' : none ? '#8a6100' : '#5b7083'; ctx.font = `600 26px ${sans}`;
+    ctx.fillText(clip(ctx, row.label, 290), 50, y + 56);
+    ctx.fillStyle = off ? '#ffe3dd' : '#ffffff';
+    ctx.beginPath(); ctx.roundRect(360, y, w - 410, 98, [4, 22, 22, 22]); ctx.fill();
+    ctx.fillStyle = off ? '#7d1b0e' : '#22384c'; ctx.font = `400 27px ${sans}`;
+    const lines = wrapLines(ctx, none ? 'No answer' : row.answer.replace(/\s+/g, ' '), w - 470).slice(0, 2);
+    if (lines.length === 2) lines[1] = clip(ctx, lines[1], w - 470);
+    lines.forEach((l, k) => ctx.fillText(l, 388, y + (lines.length === 1 ? 58 : 42) + k * 36));
+  });
+  const off = r.rows.filter(x => x.off).length;
+  ctx.fillStyle = off ? '#c4321f' : '#2c6e49'; ctx.font = `700 28px ${sans}`;
+  ctx.fillText(off ? `${off} of ${r.rows.length} answers told a different story` : 'Every answer told the same story', 50, h - 22);
+}
+</script>
+<script>
+const results = /*RESULTS*/[];
+for (const r of results) {
+  const c = document.createElement('canvas'), s = storySize(r); c.width = s.w; c.height = s.h;
+  c.setAttribute('role', 'img');
+  c.setAttribute('aria-label', r.question + '. ' + r.rows.map(x => `${x.label}: ${x.error ? 'no answer' : x.answer}`).join('. '));
+  drawStory(c.getContext('2d'), r);
+  const b = document.createElement('button'); b.textContent = 'Save picture';
+  b.onclick = () => { const a = document.createElement('a'); a.download = 'straightstory.png'; a.href = c.toDataURL('image/png'); a.click(); };
+  document.getElementById('out').append(c, b);
+}
+</script>
+</html>

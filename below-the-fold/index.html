@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>below-the-fold: what people see of your description before "more"</title>
+<meta name="description" content="Paste a YouTube description and see the part people see without tapping, plus broken chapters and dead links.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<style>
+:root { --bg:#ffffff; --ink:#0f0f0f; --field:#f7f7f7; --line:#c4c4c4; --accent:#065fd4; --font:Arial, Helvetica, sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--font); }
+main { max-width: var(--wide, 920px); margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: clamp(30px, 6.5vw, 50px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; margin: 32px 0 10px; }
+p { margin: 0 0 14px; max-width: 64ch; }
+label { display: block; font-weight: 650; margin: 14px 0 4px; }
+textarea, input[type=text], input[type=number], select { width: 100%; font: 16px/1.5 var(--font); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: var(--round, 4px); padding: 10px 12px; }
+textarea { min-height: 170px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+button { font: 650 15px var(--font); min-height: 44px; padding: 9px 16px; color: var(--ink); background: var(--field); border: 1px solid var(--ink); border-radius: var(--round, 4px); cursor: pointer; }
+button.main { background: var(--ink); color: var(--bg); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.fields { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.drop { border: 2px dashed var(--line); border-radius: var(--round, 4px); padding: 14px 16px; margin: 14px 0; }
+.drop.over { border-color: var(--accent); }
+.drop label { margin-top: 0; }
+.big { font-size: clamp(24px, 5vw, 38px); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; margin: 26px 0 12px; max-width: 26ch; text-wrap: balance; }
+.soft { opacity: .78; }
+.scroll { overflow-x: auto; }
+canvas.view { display: block; width: 100%; height: auto; }
+.fake { background: #f2f2f2; border-radius: 12px; padding: 14px; max-width: 420px; overflow-wrap: anywhere; } .fake b { font-weight: 700; } .bad { color: #b3130b; } ul { padding-left: 20px; } li { margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>What shows before "...more"?</h1>
+<p>Paste a YouTube description. You see the part people see without tapping, and the chapters, links and hashtags that won't work.</p>
+<label for="text">Description</label><textarea id="text" style="min-height:240px"></textarea><label for="length">Video length, like 12:34</label><input type="text" id="length" style="max-width:160px"><div class="row"><button id="demo">Try a made-up description</button></div><div id="out" aria-live="polite"></div>
+<p class="soft">The visible part is an estimate: YouTube changes it with the screen, so treat about 100 characters as safe. The chapter and hashtag rules come from YouTube's help pages, read in December 2026. Nothing leaves this page.</p>
+</main>
+<script id="core">
+'use strict';
+const SANS = 'system-ui, "Segoe UI", Inter, sans-serif', MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace', SERIF = 'Georgia, "Times New Roman", serif';
+function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > max) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+function clip(ctx, text, max) { let s = String(text); if (ctx.measureText(s).width <= max) return s; while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }
+const clock = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const FOLD = 100;
+const toSec = t => t.split(':').reduce((s, x) => s * 60 + +x, 0);
+// YouTube turns a list of times into chapters only if the whole list follows its rules.
+function readChapters(text) { return text.split(/\r?\n/).map((l, i) => { const m = l.match(/^\s*[-•*(\[]?\s*((?:\d{1,2}:)?\d{1,3}:\d{2})[)\]]?\s*[-–—:|]?\s*(.*)$/); return m ? { line: i + 1, at: toSec(m[1]), said: m[1], name: m[2].trim() } : null; }).filter(Boolean); }
+function checkDescription(text, length) {
+  const flat = text.replace(/\r/g, ''), start = flat.trim().replace(/\s*\n\s*/g, ' '), shown = start.length <= FOLD ? start : start.slice(0, FOLD).replace(/\s+\S*$/, ''), bad = [], end = length && /^(?:\d+:)?\d{1,3}:\d{2}$/.test(length.trim()) ? toSec(length.trim()) : null;
+  const add = (what, why) => bad.push({ what, why }), ch = readChapters(flat);
+  if (/^(?:https?:|www\.)/i.test(shown) || (shown.match(/https?:\/\/\S+/g) || []).join('').length > shown.length * .5) add('The visible part is mostly a link', 'People see an address and no reason to tap it.');
+  else if (/^(?:#\w+\s*){2,}/.test(shown)) add('It opens with hashtags', 'The only part everyone sees says nothing about the video.'); else if (/^(?:hey|hi|hello|welcome|in (?:this|today'?s) video)\b/i.test(shown)) add('It opens with a warm-up', 'Put the thing people get in the first line.');
+  if (ch.length) { if (ch[0].at !== 0) add('Chapters won\'t show', `The list has to start at 0:00. Yours starts at ${ch[0].said}.`); if (ch.length < 3) add('Chapters won\'t show', `You need at least three. There ${ch.length === 1 ? 'is one' : 'are two'}.`); const wrong = ch.find((c, i) => i && c.at <= ch[i - 1].at); if (wrong) add('Chapters won\'t show', `${wrong.said} on line ${wrong.line} is out of order.`); const tiny = ch.find((c, i) => { const next = ch[i + 1] ? ch[i + 1].at : end; return next !== null && next - c.at < 10 && next > c.at; }); if (tiny) add('Chapters won\'t show', `"${tiny.name || tiny.said}" is shorter than 10 seconds.`); if (end !== null) { const past = ch.find(c => c.at >= end); if (past) add('A chapter is past the end', `${past.said}, but the video ends at ${length.trim()}.`); } ch.filter(c => !c.name).slice(0, 1).forEach(c => add('A chapter has no name', `Line ${c.line}, ${c.said}.`)); }
+  const tags = flat.match(/(?<![\p{L}\p{N}\/&#])#[\p{L}\p{N}_]+/gu) || []; if (tags.length > 60) add('YouTube will ignore every hashtag', `There are ${tags.length}, and the limit is 60.`);
+  for (const m of flat.matchAll(/(?<![\p{L}\p{N}@.\/:-])((?:www\.)?[a-z0-9-]+\.(?:com|net|org|io|co|gg|shop|store|link|me|app|tv|ai|dev)(?:\/[^\s)]*)?)(?![\p{L}\p{N}-])/giu)) { add('This link may not be tappable', `${m[1]} has no https:// in front of it.`); }
+  if (/[<>]/.test(flat)) add('YouTube won\'t save it', 'Descriptions can\'t contain < or >.'); if ([...flat].length > 5000) add('It is too long', `${[...flat].length} characters, and the limit is 5,000.`);
+  const seen = new Set(); return { shown, hidden: start.length > shown.length, chapters: ch, tags: tags.length, bad: bad.filter(b => { const k = b.what + b.why; return seen.has(k) ? false : seen.add(k); }) };
+}
+const headline = r => (r.bad.length ? `${r.bad.length} ${r.bad.length === 1 ? 'thing' : 'things'} to fix before you publish` : 'Ready to publish');
+const DEMO = `https://shop.example/?ref=video&utm_source=youtube&utm_campaign=lighthouse_long_link 20% off everything this week only!\n\nThe keeper of this lighthouse vanished in 1912. We climbed up to see what he left behind.\n\n0:05 The ladder\n2:10 The lamp room\n2:14 The log book\n9:40\n\nMap I used: www.oldmaps.example.com/harbour\n#lighthouse #history #mystery`;
+function cardSize(r) { return { w: 1200, h: 470 + Math.min(4, r.bad.length) * 74 }; }
+function drawCard(ctx, r) {
+  const { w, h } = cardSize(r), sans = 'Arial, Inter, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#0f0f0f'; ctx.font = `700 48px ${sans}`; ctx.fillText('What people see of the description', 50, 88); ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.roundRect(50, 126, 780, 214, 20); ctx.fill();
+  ctx.fillStyle = '#0f0f0f'; ctx.font = `700 27px ${sans}`; ctx.fillText('1.2K views   2 hours ago', 78, 172); ctx.font = `400 29px ${sans}`; const chunks = r.shown.split(/\s+/).flatMap(t => { const out = []; while (ctx.measureText(t).width > 720) { let n = t.length; while (ctx.measureText(t.slice(0, n)).width > 720) n--; out.push(t.slice(0, n)); t = t.slice(n); } return [...out, t]; }).join(' '); const l = wrap(ctx, chunks, 720).slice(0, 3); l.forEach((t, i) => { const y = 216 + i * 40; ctx.fillText(t, 78, y); if (i === l.length - 1 && r.hidden) { const x = 78 + ctx.measureText(t).width + 10; ctx.font = `700 29px ${sans}`; ctx.fillText('...more', Math.min(x, 720), y); ctx.font = `400 29px ${sans}`; } });
+  ctx.font = `700 34px ${sans}`; ctx.fillStyle = r.bad.length ? '#b3130b' : '#14663c'; ctx.fillText(headline(r), 50, 412); r.bad.slice(0, 4).forEach((b, i) => { const y = 466 + i * 74; ctx.fillStyle = '#0f0f0f'; ctx.font = `700 27px ${sans}`; ctx.fillText(b.what, 50, y); ctx.fillStyle = '#5c5c5c'; ctx.font = `400 25px ${sans}`; ctx.fillText(clip(ctx, b.why, w - 100), 50, y + 33); });
+}
+</script>
+<script id="ui">
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+function download(name, text, type = 'text/plain') { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(new Blob([text], { type })); a.click(); }
+// Shows the tool's own picture on the page and saves the same thing.
+function paintInto(canvas, size, draw) { canvas.width = size.w; canvas.height = size.h; draw(canvas.getContext('2d')); }
+function savePicture(name, size, draw) { const c = document.createElement('canvas'); paintInto(c, size, draw); const a = document.createElement('a'); a.download = name + '.png'; a.href = c.toDataURL('image/png'); a.click(); }
+function onDrop(box, input, take) {
+  input.addEventListener('change', () => input.files.length && take([...input.files]));
+  for (const n of ['dragenter', 'dragover']) box.addEventListener(n, e => { e.preventDefault(); box.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) box.addEventListener(n, () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+}
+function show() {
+  const out = $('out'); out.replaceChildren(); if (!$('text').value.trim()) return; const r = checkDescription($('text').value, $('length').value), f = el('div', 'fake'); f.append(el('b', '', '1.2K views  2 hours ago'), el('div', '', r.shown)); if (r.hidden) f.lastChild.append(' ', el('b', '', '...more'));
+  out.append(el('h2', '', 'Everyone sees this'), f, el('div', 'big' + (r.bad.length ? ' bad' : ''), headline(r))); const ul = el('ul'); for (const b of r.bad) { const li = el('li'); li.append(el('strong', '', b.what + '. '), b.why); ul.append(li); } out.append(ul); if (r.chapters.length && !r.bad.some(b => /Chapters won't/.test(b.what))) out.append(el('p', '', `Your ${r.chapters.length} chapters follow YouTube's rules.`));
+  const b = el('button', '', 'Save picture'); b.onclick = () => savePicture('below-the-fold', cardSize(r), x => drawCard(x, r)); const row = el('div', 'row'); row.append(b); out.append(row);
+}
+$('text').oninput = $('length').oninput = show;
+$('demo').onclick = () => { $('text').value = DEMO; $('length').value = '12:34'; show(); };
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+[
+  {
+    "question": "How long do I have to return shoes?",
+    "expect": "30 days",
+    "wrong": "90 days",
+    "also": [{ "label": "in Taglish", "text": "Hanggang kailan pwede ibalik yung sapatos?" }]
+  },
+  { "question": "How much is shipping?", "expect": "$5, free over $75" },
+  { "question": "Can you repair my old pair?", "yesno": true, "expect": "No" }
+]

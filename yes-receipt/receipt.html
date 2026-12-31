@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Things you said yes to</title>
+<style>
+  body { margin: 0; min-height: 100vh; background: #35403b; display: grid; justify-items: center; align-content: start; gap: 20px; padding: 28px 12px 48px; }
+  canvas { width: min(100%, 440px); height: auto; box-shadow: 0 10px 30px #0006; }
+  button { font: 600 16px system-ui, sans-serif; padding: 12px 20px; border: 0; border-radius: 6px; background: #f3efe4; color: #22261f; cursor: pointer; }
+  button:focus-visible { outline: 3px solid #ffd35c; outline-offset: 3px; }
+</style>
+<canvas id="c" role="img" aria-label="A receipt listing standing approvals"></canvas>
+<button id="save">Save picture</button>
+<script id="core">
+// Draws the receipt. "lines" is [{ text, style }], monospaced, 44 characters wide.
+function receiptSize(lines) { return { w: 896, h: lines.length * 34 + 130 }; }
+function drawReceipt(ctx, lines) {
+  const { w, h } = receiptSize(lines), tooth = 16;
+  ctx.fillStyle = '#f8f5ec';
+  ctx.beginPath();
+  ctx.moveTo(0, tooth);
+  for (let x = 0; x < w; x += tooth * 2) { ctx.lineTo(x + tooth, 0); ctx.lineTo(x + tooth * 2, tooth); }
+  ctx.lineTo(w, h - tooth);
+  for (let x = w; x > 0; x -= tooth * 2) { ctx.lineTo(x - tooth, h); ctx.lineTo(x - tooth * 2, h - tooth); }
+  ctx.closePath();
+  ctx.fill();
+  const ink = { '': '#22261f', bold: '#22261f', dim: '#7c7a70', red: '#b3261e' };
+  const font = weight => `${weight} 29px "Courier New", "Liberation Mono", monospace`;
+  ctx.font = font(400);
+  const cell = ctx.measureText('0').width, left = (w - cell * 44) / 2;
+  lines.forEach((l, i) => {
+    ctx.fillStyle = ink[l.style] || ink[''];
+    ctx.font = font(l.style === 'bold' || l.style === 'red' ? 700 : 400);
+    ctx.fillText(l.text, left, 82 + i * 34);
+  });
+}
+</script>
+<script>
+const lines = /*LINES*/[];
+const c = document.getElementById('c'), size = receiptSize(lines);
+c.width = size.w; c.height = size.h;
+drawReceipt(c.getContext('2d'), lines);
+document.getElementById('save').onclick = () => {
+  const a = document.createElement('a');
+  a.download = 'yes-receipt.png'; a.href = c.toDataURL('image/png'); a.click();
+};
+</script>
+</html>

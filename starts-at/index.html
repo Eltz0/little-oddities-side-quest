@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>starts-at: how long until your video actually starts?</title>
+<meta name="description" content="Paste a transcript and see how many seconds go by before the video gets to the point.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<style>
+:root { --bg:#fffdf7; --ink:#1b1a17; --field:#fff; --line:#bdb7a8; --accent:#e23d28; --font:system-ui, "Segoe UI", sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--font); }
+main { max-width: var(--wide, 920px); margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: clamp(30px, 6.5vw, 50px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; margin: 32px 0 10px; }
+p { margin: 0 0 14px; max-width: 64ch; }
+label { display: block; font-weight: 650; margin: 14px 0 4px; }
+textarea, input[type=text], input[type=number], select { width: 100%; font: 16px/1.5 var(--font); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: var(--round, 4px); padding: 10px 12px; }
+textarea { min-height: 170px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+button { font: 650 15px var(--font); min-height: 44px; padding: 9px 16px; color: var(--ink); background: var(--field); border: 1px solid var(--ink); border-radius: var(--round, 4px); cursor: pointer; }
+button.main { background: var(--ink); color: var(--bg); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.fields { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.drop { border: 2px dashed var(--line); border-radius: var(--round, 4px); padding: 14px 16px; margin: 14px 0; }
+.drop.over { border-color: var(--accent); }
+.drop label { margin-top: 0; }
+.big { font-size: clamp(24px, 5vw, 38px); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; margin: 26px 0 12px; max-width: 26ch; text-wrap: balance; }
+.soft { opacity: .78; }
+.scroll { overflow-x: auto; }
+canvas.view { display: block; width: 100%; height: auto; }
+.said span { padding: 2px 3px; border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone; } .said { line-height: 1.9; max-width: 68ch; } .hello { background: #ffd9d2; } .plug { background: #ffe59a; } .windup { background: #ffe0c2; } .ad { background: #d9dcff; } .key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 14px; } .key span { padding: 1px 6px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<main>
+<h1>When does your video actually start?</h1>
+<p>Paste a transcript or a script. Hellos, channel plugs and "before we begin" don't count.</p>
+<label for="text">Transcript, captions file text or script</label>
+<textarea id="text"></textarea>
+<div class="row"><button id="demo">Try a made-up intro</button><label for="wpm" style="margin:0">Words a minute</label><input type="number" id="wpm" value="150" min="80" max="260" style="width:100px"></div>
+<div id="out" aria-live="polite"></div>
+<p class="soft">It goes by phrases, in English, so read its reasons and decide for yourself. Times in the transcript are used when there are any. Nothing you paste leaves this page.</p>
+</main>
+<script id="core">
+'use strict';
+const SANS = 'system-ui, "Segoe UI", Inter, sans-serif', MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace', SERIF = 'Georgia, "Times New Roman", serif';
+function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > max) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+function clip(ctx, text, max) { let s = String(text); if (ctx.measureText(s).width <= max) return s; while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }
+const clock = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const wordsIn = text => String(text).match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*%?/gu) || [];
+// Splits on sentence ends and line breaks, but not after "Dr." or inside "3.5".
+const sentencesIn = text => String(text).replace(/\b(Mr|Mrs|Ms|Dr|St|vs|etc|e\.g|i\.e|No)\./g, '$1\u0001').split(/(?<=[.!?…]["'”’)]?)\s+|\n+/).map(s => s.replace(/\u0001/g, '.').trim()).filter(s => /[\p{L}\p{N}]/u.test(s));
+const toSeconds = t => t.replace(',', '.').split(':').reduce((s, x) => s * 60 + parseFloat(x), 0);
+function readSrt(text) {
+  const cues = [];
+  for (const block of text.replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n{2,}/)) {
+    const m = block.match(/((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})\s*-->\s*((?:\d+:)?\d{1,2}:\d{2}[.,]\d{1,3})[^\n]*\n?([\s\S]*)/);
+    if (m) cues.push({ from: toSeconds(m[1]), to: toSeconds(m[2]), text: m[3].replace(/<[^>]+>/g, '').trim() });
+  }
+  return cues;
+}
+const stamp = s => { const ms = Math.round(s * 1000), p = (n, k = 2) => String(n).padStart(k, '0'); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
+const writeSrt = cues => cues.map((c, i) => `${i + 1}\n${stamp(c.from)} --> ${stamp(c.to)}\n${c.text}\n`).join('\n');
+// What people say before they get to the point. Order matters: the first match names the sentence.
+const KINDS = {
+  hello: /^(?:(?:hey|hi|hello|yo|what'?s up|what is up|sup|good (?:morning|evening|afternoon)|greetings|howdy)\b|welcome (?:back|to)\b|(?:my name is|it'?s (?:me|your (?:boy|girl))|i'?m [A-Z]\w+(?: here)?[,.!])|(?:how are you|hope you'?re))/i,
+  ad: /\b(?:sponsor(?:ed|s|ing)?|today'?s video is brought to you|brought to you by|use (?:my )?code|promo code|percent off your first|link in the description for|thanks to \w+ for)\b/i,
+  plug: /\b(?:subscribe|subscribed|hit (?:the|that) (?:like|bell)|smash (?:the|that)|like button|notification bell|drop a like|leave a like|give (?:this|it) a (?:like|thumbs)|follow me|join (?:the|my) (?:channel|discord|newsletter|patreon)|check out my|new here|on this channel|this channel|comment (?:down )?below)\b/i,
+  windup: /\b(?:in (?:this|today'?s) video|today (?:we'?re|we are|i'?m|i am|we'?ll|i'?ll)|before we (?:start|begin|get (?:started|into)|dive)|without (?:further|any) (?:ado|delay)|let'?s (?:get (?:started|into it|right into)|dive (?:right )?in|jump (?:right )?in|begin)|(?:i'?m|we'?re) going to (?:show|talk|be talking|cover|go over|discuss)|stick around|stay (?:tuned|until|till)|watch (?:until|till) the end|a (?:lot|bunch) of you (?:have )?(?:asked|been asking)|i'?ve been (?:wanting|meaning) to|so,? yeah|sorry (?:for|about)|it'?s been a while)\b/i,
+};
+const LABEL = { hello: 'hello', plug: 'channel plug', windup: 'winding up', ad: 'ad' };
+const kindOf = s => Object.keys(KINDS).find(k => KINDS[k].test(s.trim())) || null;
+
+// Gives every sentence a start and an end. Real times win over a guess from the word count.
+function timeline(text, wpm) {
+  const cues = readSrt(text); let list = [];
+  const spread = (s, from, to) => { const parts = sentencesIn(s), total = wordsIn(s).length || 1; let t = from; for (const p of parts) { const d = (to - from) * wordsIn(p).length / total; list.push({ text: p, from: t, to: t + d }); t += d; } };
+  if (cues.length) {
+    // Captions break anywhere, so join them first and keep the time of every word.
+    const at = []; let all = '';
+    for (const c of cues) { const w = c.text.replace(/\s+/g, ' ').split(' '); w.forEach((x, i) => at.push(c.from + (c.to - c.from) * i / w.length)); all += w.join(' ') + ' '; }
+    let n = 0; for (const p of sentencesIn(all)) { const k = p.split(/\s+/).length; list.push({ text: p, from: at[n], to: at[Math.min(n + k, at.length - 1)] }); n += k; }
+    return { list, timed: true };
+  }
+  // YouTube's own transcript: a time on its own line, or in front of the words.
+  const rows = [...text.matchAll(/(?:^|\n)[ \t]*((?:\d+:)?\d{1,2}:\d{2})[ \t]*\n?([^\n]*)/g)];
+  if (rows.length > 2) {
+    rows.forEach((r, i) => { const from = toSeconds(r[1]), to = rows[i + 1] ? toSeconds(rows[i + 1][1]) : from + wordsIn(r[2]).length / wpm * 60; if (r[2].trim()) spread(r[2], from, Math.max(to, from)); });
+    return { list, timed: true };
+  }
+  spread(text, 0, wordsIn(text).length / wpm * 60);
+  return { list, timed: false };
+}
+
+// The video starts at the first sentence that isn't a warm-up, as long as the talk
+// doesn't go straight back to warming up.
+function findStart(text, wpm = 150) {
+  const { list, timed } = timeline(text, wpm);
+  list.forEach(s => { s.kind = kindOf(s.text); });
+  let at = list.findIndex((s, i) => { if (s.kind) return false; const next = list.slice(i + 1, i + 3); return !(next.length === 2 && next.every(n => n.kind)); });
+  const never = at < 0; if (never) at = list.length;
+  const start = never ? (list.length ? list[list.length - 1].to : 0) : list[at].from;
+  const spent = {}; list.slice(0, at).forEach(s => { const k = s.kind || 'other'; spent[k] = (spent[k] || 0) + s.to - s.from; });
+  return { list, timed, at, start, never, spent, end: list.length ? list[list.length - 1].to : 0 };
+}
+const headline = r => (!r.list.length ? '' : r.never ? 'This never gets to the point.' : r.start < 1 ? 'It starts right away.' : `Your video starts at ${clock(r.start)}`);
+
+const DEMO = `Hey guys, welcome back to the channel. If you're new here, my name is Sam and I make videos about old watches. Before we get started, make sure you hit the like button and subscribe, it really helps. A lot of you have been asking about this one, so I'm finally doing it. In today's video I'm going to show you something pretty crazy. So without further ado, let's get into it. This watch cost four dollars at a flea market. The seller told me it was broken. It wasn't, and what I found inside the case back is worth more than my car.`;
+const COLORS = { hello: '#ff9d8d', plug: '#ffcf4a', windup: '#ffb37a', ad: '#a9afff', other: '#d8d2c4' };
+
+function cardSize() { return { w: 1200, h: 675 }; }
+function drawCard(ctx, r) {
+  const { w, h } = cardSize(); ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#1b1a17'; ctx.font = `700 74px ${SANS}`; ctx.fillText(headline(r), 56, 124);
+  const span = Math.max(10, Math.min(r.end, r.start * 1.7 || 30)), x = t => 56 + (w - 112) * Math.min(1, t / span), top = 184, bh = 116;
+  for (const [i, s] of r.list.entries()) { if (s.from >= span) break; ctx.fillStyle = i < r.at ? COLORS[s.kind || 'other'] : '#1b1a17'; ctx.fillRect(x(s.from), top, x(s.to) - x(s.from) - 3, bh); }
+  if (!r.never && r.start >= 1) { ctx.fillStyle = '#e23d28'; ctx.fillRect(x(r.start) - 4, top - 22, 8, bh + 44); }
+  ctx.fillStyle = '#6b665a'; ctx.font = `500 26px ${SANS}`; ctx.fillText('0:00', 56, top + bh + 52); const e = clock(span); ctx.fillText(e, w - 56 - ctx.measureText(e).width, top + bh + 52);
+  let y = 420; ctx.font = `600 32px ${SANS}`;
+  for (const [k, sec] of Object.entries(r.spent).sort((a, b) => b[1] - a[1]).slice(0, 4)) { ctx.fillStyle = COLORS[k]; ctx.fillRect(56, y - 26, 30, 30); ctx.fillStyle = '#1b1a17'; ctx.fillText(`${Math.max(1, Math.round(sec))} seconds of ${LABEL[k] || 'other talk'}`, 104, y); y += 50; }
+  if (!r.never && r.list[r.at]) { ctx.fillStyle = '#6b665a'; ctx.font = `400 28px ${SANS}`; const l = wrap(ctx, `First real line: "${r.list[r.at].text}"`, w - 112); ctx.fillText(l.length > 1 ? clip(ctx, l[0] + ' ' + l[1], w - 112) : l[0], 56, h - 38); }
+}
+</script>
+<script id="ui">
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+function download(name, text, type = 'text/plain') { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(new Blob([text], { type })); a.click(); }
+// Shows the tool's own picture on the page and saves the same thing.
+function paintInto(canvas, size, draw) { canvas.width = size.w; canvas.height = size.h; draw(canvas.getContext('2d')); }
+function savePicture(name, size, draw) { const c = document.createElement('canvas'); paintInto(c, size, draw); const a = document.createElement('a'); a.download = name + '.png'; a.href = c.toDataURL('image/png'); a.click(); }
+function onDrop(box, input, take) {
+  input.addEventListener('change', () => input.files.length && take([...input.files]));
+  for (const n of ['dragenter', 'dragover']) box.addEventListener(n, e => { e.preventDefault(); box.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) box.addEventListener(n, () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+}
+function show() {
+  const out = $('out'); out.replaceChildren();
+  const r = findStart($('text').value, +$('wpm').value || 150);
+  if (!r.list.length) return;
+  out.append(el('div', 'big', headline(r)));
+  const c = el('canvas', 'view'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', `${headline(r)}. ${Object.entries(r.spent).map(([k, s]) => `${Math.round(s)} seconds of ${LABEL[k] || 'other talk'}`).join(', ')}`);
+  paintInto(c, cardSize(), x => drawCard(x, r)); out.append(c);
+  const b = el('button', '', 'Save picture'); b.onclick = () => savePicture('starts-at', cardSize(), x => drawCard(x, r)); const row = el('div', 'row'); row.append(b); out.append(row);
+  out.append(el('h2', '', 'Why')); const key = el('div', 'key'); for (const k of Object.keys(LABEL)) if (r.list.some(s => s.kind === k)) key.append(el('span', k, LABEL[k])); out.append(key);
+  const p = el('p', 'said'); r.list.slice(0, r.at + 6).forEach((s, i) => { const t = el(i === r.at ? 'strong' : 'span', s.kind || '', s.text); t.title = clock(s.from); p.append(t, ' '); }); out.append(p);
+  if (!r.timed) out.append(el('p', 'soft', `Times are a guess from ${$('wpm').value} words a minute.`));
+}
+$('text').oninput = $('wpm').oninput = show;
+$('demo').onclick = () => { $('text').value = DEMO; show(); };
+</script>
+</body>
+</html>

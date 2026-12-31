@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>said-twice: find the points your script makes more than once</title>
+<meta name="description" content="Paste a script and see every sentence that says something you already said, joined by an arc.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<style>
+:root { --bg:#f3f0fa; --ink:#221a38; --field:#fff; --line:#b9b0d0; --accent:#d9480f; --font:Georgia, "Times New Roman", serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--font); }
+main { max-width: var(--wide, 920px); margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: clamp(30px, 6.5vw, 50px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; margin: 32px 0 10px; }
+p { margin: 0 0 14px; max-width: 64ch; }
+label { display: block; font-weight: 650; margin: 14px 0 4px; }
+textarea, input[type=text], input[type=number], select { width: 100%; font: 16px/1.5 var(--font); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: var(--round, 4px); padding: 10px 12px; }
+textarea { min-height: 170px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+button { font: 650 15px var(--font); min-height: 44px; padding: 9px 16px; color: var(--ink); background: var(--field); border: 1px solid var(--ink); border-radius: var(--round, 4px); cursor: pointer; }
+button.main { background: var(--ink); color: var(--bg); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.fields { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.drop { border: 2px dashed var(--line); border-radius: var(--round, 4px); padding: 14px 16px; margin: 14px 0; }
+.drop.over { border-color: var(--accent); }
+.drop label { margin-top: 0; }
+.big { font-size: clamp(24px, 5vw, 38px); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; margin: 26px 0 12px; max-width: 26ch; text-wrap: balance; }
+.soft { opacity: .78; }
+.scroll { overflow-x: auto; }
+canvas.view { display: block; width: 100%; height: auto; }
+.pair { background: #fff; border-radius: 4px; padding: 14px 16px; margin: 0 0 10px; } .pair p { margin: 0 0 6px; max-width: none; } .pair b { font-weight: 700; margin-right: 8px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Did you already say that?</h1>
+<p>Paste a long script. Sentences that repeat an earlier point get joined up, even when the words changed a little.</p>
+<label for="text">Script</label>
+<textarea id="text"></textarea>
+<label for="how">How alike two sentences must be</label>
+<input type="range" id="how" min="25" max="85" value="45">
+<div class="row"><button id="demo">Try a made-up script</button></div>
+<div id="out" aria-live="polite"></div>
+<p class="soft">It compares words, so it misses a point repeated in completely new words, and some repeats are there on purpose. Nothing you paste leaves this page.</p>
+</main>
+<script id="core">
+'use strict';
+const SANS = 'system-ui, "Segoe UI", Inter, sans-serif', MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace', SERIF = 'Georgia, "Times New Roman", serif';
+function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > max) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+function clip(ctx, text, max) { let s = String(text); if (ctx.measureText(s).width <= max) return s; while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }
+const clock = s => { s = Math.max(0, Math.round(s)); const m = Math.floor(s / 60), h = Math.floor(m / 60); return h ? `${h}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${m}:${String(s % 60).padStart(2, '0')}`; };
+const wordsIn = text => String(text).match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*%?/gu) || [];
+// Splits on sentence ends and line breaks, but not after "Dr." or inside "3.5".
+const sentencesIn = text => String(text).replace(/\b(Mr|Mrs|Ms|Dr|St|vs|etc|e\.g|i\.e|No)\./g, '$1\u0001').split(/(?<=[.!?…]["'”’)]?)\s+|\n+/).map(s => s.replace(/\u0001/g, '.').trim()).filter(s => /[\p{L}\p{N}]/u.test(s));
+const SMALL = new Set(`a an and are as at be been but by can could did do does for from get got had has have he her him his how i if in into is it its just like me more most my no not now of on one or our out really she should so some than that the their them then there these they this those to too up us very was we were what when where which who why will with would you your im ive dont youre its thats were gonna want know think going make video videos also about because actually`.split(' '));
+const root = w => { w = w.toLowerCase().replace(/['’]/g, ''); for (const end of ['ingly', 'edly', 'ing', 'ies', 'ed', 'es', 'ly', 's']) if (w.length >= end.length + 3 && w.endsWith(end)) return w.slice(0, -end.length) + (end === 'ies' ? 'y' : ''); return w; };
+const keyWords = text => [...new Set((String(text).match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || []).map(w => w.toLowerCase().replace(/['’]/g, '')).filter(w => !SMALL.has(w) && w.length > 1).map(root).map(w => w.replace(/e$/, '')))];
+// How much two texts share, from 0 to 1. Rare words count for more than common ones.
+function alikeness(texts) {
+  const bags = texts.map(keyWords), seen = new Map();
+  bags.forEach(b => b.forEach(w => seen.set(w, (seen.get(w) || 0) + 1)));
+  const weight = w => Math.log(1 + texts.length / seen.get(w));
+  const size = bags.map(b => Math.sqrt(b.reduce((s, w) => s + weight(w) ** 2, 0)));
+  return (i, j) => { const other = new Set(bags[j]), both = bags[i].filter(w => other.has(w)); if (both.length < 2) return 0;
+    const shared = both.reduce((s, w) => s + weight(w) ** 2, 0), small = Math.min(size[i], size[j]) ** 2;
+    // A short sentence that sits whole inside a longer one is still a repeat.
+    return .5 * shared / (size[i] * size[j]) + .5 * shared / small; };
+}
+function findRepeats(text, least = .45, wpm = 150) {
+  const list = sentencesIn(text); let n = 0;
+  const all = list.map(s => { const from = n / wpm * 60; n += wordsIn(s).length; return { text: s, from }; });
+  const like = alikeness(list), pairs = [];
+  // Each sentence points back to the earlier one it is closest to.
+  for (let j = 1; j < list.length; j++) { let best = null; for (let i = 0; i < j; i++) { const s = like(i, j); if (s >= least && (!best || s > best.score)) best = { a: i, b: j, score: s }; } if (best) pairs.push(best); }
+  // Sentences that lead back to the same place are one point.
+  const home = list.map((_, i) => i); pairs.forEach(p => { home[p.b] = home[p.a]; });
+  const groups = [...new Set(pairs.map(p => home[p.b]))].map(h => ({ first: h, times: home.filter(x => x === h).length, at: home.flatMap((x, i) => (x === h ? [i] : [])) })).sort((x, y) => y.times - x.times);
+  return { all, pairs, groups, length: n / wpm * 60, wasted: pairs.reduce((s, p) => s + wordsIn(list[p.b]).length, 0) / wpm * 60 };
+}
+const headline = r => (!r.pairs.length ? 'You said everything once.' : r.groups[0].times > 2 ? `You made one point ${r.groups[0].times} times` : `You repeated yourself ${r.pairs.length === 1 ? 'once' : r.pairs.length + ' times'}`);
+
+const DEMO = `Most people think sharks are dangerous. The truth is that a vending machine kills more people than a shark does. Sharks have been around longer than trees. They can smell one drop of blood in a swimming pool. But their eyesight is what makes them hunters. A great white can see ten times better than you in dim water. Vending machines actually kill more people each year than sharks do. So why are we so afraid of them? One film changed everything in the summer of 1975. Beaches were empty for months. Fishermen started hunting them for sport. The number of large sharks fell by more than half. Sharks have been here longer than trees, and they survived five mass extinctions. We nearly finished them in fifty years. And remember, a vending machine is more likely to kill you than a shark. The film's author spent the rest of his life trying to protect them. He said he could never write that book today.`;
+
+function cardSize(r) { return { w: 1200, h: 620 + (r.groups.length ? Math.min(3, r.groups[0].at.length) * 52 : 0) }; }
+function drawCard(ctx, r) {
+  const { w, h } = cardSize(r); ctx.fillStyle = '#f3f0fa'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#221a38'; ctx.font = `700 58px ${SERIF}`; ctx.fillText(headline(r), 56, 104);
+  const base = 520, step = (w - 112) / r.all.length, x = i => 56 + step * (i + .5), hue = ['#d9480f', '#5b3fc4', '#0b7a75', '#b0356b', '#8a6100'];
+  ctx.lineWidth = 7; ctx.lineCap = 'round';
+  r.pairs.forEach(p => { const g = r.groups.findIndex(y => y.at.includes(p.b)), a = x(p.a), b = x(p.b), rad = (b - a) / 2; ctx.strokeStyle = hue[g % hue.length]; ctx.beginPath(); ctx.ellipse((a + b) / 2, base - 14, rad, Math.min(rad, 350), 0, Math.PI, 0); ctx.stroke(); });
+  r.all.forEach((s, i) => { const g = r.groups.findIndex(y => y.at.includes(i)); ctx.fillStyle = g < 0 ? '#b9b0d0' : hue[g % hue.length]; ctx.fillRect(x(i) - Math.min(step * .38, 16), base, Math.min(step * .76, 32), 22); });
+  if (r.groups.length) { const g = r.groups[0]; let y = base + 88; g.at.slice(0, 3).forEach(i => { ctx.fillStyle = hue[0]; ctx.font = `700 28px ${SERIF}`; ctx.fillText(clock(r.all[i].from), 56, y); ctx.fillStyle = '#221a38'; ctx.font = `400 28px ${SERIF}`; ctx.fillText(clip(ctx, r.all[i].text, w - 210), 148, y); y += 52; }); }
+}
+</script>
+<script id="ui">
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+function download(name, text, type = 'text/plain') { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(new Blob([text], { type })); a.click(); }
+// Shows the tool's own picture on the page and saves the same thing.
+function paintInto(canvas, size, draw) { canvas.width = size.w; canvas.height = size.h; draw(canvas.getContext('2d')); }
+function savePicture(name, size, draw) { const c = document.createElement('canvas'); paintInto(c, size, draw); const a = document.createElement('a'); a.download = name + '.png'; a.href = c.toDataURL('image/png'); a.click(); }
+function onDrop(box, input, take) {
+  input.addEventListener('change', () => input.files.length && take([...input.files]));
+  for (const n of ['dragenter', 'dragover']) box.addEventListener(n, e => { e.preventDefault(); box.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) box.addEventListener(n, () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+}
+function show() {
+  const out = $('out'); out.replaceChildren(); if (!$('text').value.trim()) return;
+  const r = findRepeats($('text').value, $('how').value / 100);
+  out.append(el('div', 'big', headline(r)));
+  const c = el('canvas', 'view'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', headline(r)); paintInto(c, cardSize(r), x => drawCard(x, r)); out.append(c);
+  const b = el('button', '', 'Save picture'); b.onclick = () => savePicture('said-twice', cardSize(r), x => drawCard(x, r)); const row = el('div', 'row'); row.append(b); out.append(row);
+  if (r.groups.length) out.append(el('h2', '', 'The repeats'), el('p', 'soft', `Cutting them saves about ${Math.round(r.wasted)} seconds.`));
+  for (const g of r.groups) { const d = el('div', 'pair'); for (const i of g.at) { const p = el('p'); p.append(el('b', '', clock(r.all[i].from)), r.all[i].text); d.append(p); } out.append(d); }
+}
+$('text').oninput = $('how').oninput = show;
+$('demo').onclick = () => { $('text').value = DEMO; show(); };
+</script>
+</body>
+</html>

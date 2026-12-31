@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>does-it-loop: check whether a clip loops without a jump</title>
+<meta name="description" content="Drop a short clip and see how big the jump is when it starts over, and where to cut it so the jump is smallest.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; media-src blob:">
+<style>
+:root { --bg:#0d0f1e; --ink:#eef0ff; --field:#1b1f38; --line:#4d5485; --accent:#5ef0c0; --font:system-ui, "Segoe UI", sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--font); }
+main { max-width: var(--wide, 920px); margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: clamp(30px, 6.5vw, 50px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; margin: 32px 0 10px; }
+p { margin: 0 0 14px; max-width: 64ch; }
+label { display: block; font-weight: 650; margin: 14px 0 4px; }
+textarea, input[type=text], input[type=number], select { width: 100%; font: 16px/1.5 var(--font); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: var(--round, 4px); padding: 10px 12px; }
+textarea { min-height: 170px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+button { font: 650 15px var(--font); min-height: 44px; padding: 9px 16px; color: var(--ink); background: var(--field); border: 1px solid var(--ink); border-radius: var(--round, 4px); cursor: pointer; }
+button.main { background: var(--ink); color: var(--bg); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.fields { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.drop { border: 2px dashed var(--line); border-radius: var(--round, 4px); padding: 14px 16px; margin: 14px 0; }
+.drop.over { border-color: var(--accent); }
+.drop label { margin-top: 0; }
+.big { font-size: clamp(24px, 5vw, 38px); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; margin: 26px 0 12px; max-width: 26ch; text-wrap: balance; }
+.soft { opacity: .78; }
+.scroll { overflow-x: auto; }
+canvas.view { display: block; width: 100%; height: auto; }
+progress { width: 100%; accent-color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+<h1>Does it loop?</h1>
+<p>Drop in a Short or an AI clip. You see the jump when it starts over, and the best place to cut so it doesn't.</p>
+<div class="drop" id="drop"><label for="file">Clip, up to 90 seconds</label><input type="file" id="file" accept="video/*"></div>
+<div class="row"><button id="demo">Try a made-up clip</button></div>
+<div id="out" aria-live="polite"></div>
+<p class="soft">It compares pictures, not sound or movement, so watch the cut before you post it. Your clip stays in this page.</p>
+</main>
+<script id="core">
+'use strict';
+const SANS = 'system-ui, "Segoe UI", Inter, sans-serif', MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace', SERIF = 'Georgia, "Times New Roman", serif';
+function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > max) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+function clip(ctx, text, max) { let s = String(text); if (ctx.measureText(s).width <= max) return s; while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }
+const W = 96, H = 96;
+// How different two frames look, 0 to 100.
+function gap(a, b) { let s = 0; for (let i = 0; i < a.length; i += 4) s += Math.abs(a[i] - b[i]) * .3 + Math.abs(a[i + 1] - b[i + 1]) * .59 + Math.abs(a[i + 2] - b[i + 2]) * .11; return s / (a.length / 4) / 2.55; }
+const middle = l => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1] || 0; };
+// frames: [{ t, d }] in order. The jump is measured in "normal steps", so a busy clip is allowed a bigger one.
+function findLoop(frames) {
+  const steps = frames.slice(1).map((f, i) => gap(frames[i].d, f.d)), usual = Math.max(.4, middle(steps)), n = frames.length;
+  const jump = gap(frames[n - 1].d, frames[0].d), first = Math.max(1, Math.floor(n * .15)), last = Math.max(1, Math.floor(n * .4));
+  // Try ending a little earlier, or starting a little later, and keep most of the clip.
+  let best = { a: 0, b: n - 1, size: jump };
+  for (let a = 0; a < first; a++) for (let b = n - last; b < n; b++) if (b > a + 1) { const size = gap(frames[b].d, frames[a].d), cost = size + (a + (n - 1 - b)) / n * usual * 1.5; if (cost < best.size + (best.a + (n - 1 - best.b)) / n * usual * 1.5) best = { a, b, size }; }
+  return { usual, jump, times: jump / usual, best: { from: frames[best.a].t, to: frames[best.b].t, a: best.a, b: best.b, times: best.size / usual }, still: middle(steps) < .15 };
+}
+const headline = r => (r.times <= 2 ? 'It loops. Nobody will see the cut.' : `It jumps ${Math.round(r.times)} times harder than a normal frame`);
+const advice = r => (r.times <= 2 ? 'Leave it as it is.' : r.best.times <= 2 ? `Cut it from ${r.best.from.toFixed(2)} to ${r.best.to.toFixed(2)} seconds and it loops.` : r.best.times < r.times * .7 ? `The best cut is ${r.best.from.toFixed(2)} to ${r.best.to.toFixed(2)} seconds. It still jumps, but ${Math.round(r.best.times)} times instead of ${Math.round(r.times)}.` : 'No cut fixes it. Try a short crossfade, or generate the clip with the same first and last frame.');
+
+// A made-up clip: a boat bobs past a moon. It drifts on after the loop point, so the end doesn't meet the start.
+function drawDemo(ctx, t, s = W) {
+  const k = s / 96, p = t / 3 * Math.PI * 2; ctx.fillStyle = '#1b2452'; ctx.fillRect(0, 0, s, s); ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(70 * k, 24 * k, 9 * k, 0, 7); ctx.fill();
+  const x = (48 + Math.sin(p) * 22) * k, y = (62 + Math.cos(p * 2) * 2) * k; ctx.fillStyle = '#e9573f'; ctx.beginPath(); ctx.moveTo(x - 14 * k, y); ctx.lineTo(x + 14 * k, y); ctx.lineTo(x + 9 * k, y + 8 * k); ctx.lineTo(x - 9 * k, y + 8 * k); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x, y - 2 * k); ctx.lineTo(x, y - 24 * k); ctx.lineTo(x + 12 * k, y - 2 * k); ctx.fill();
+  ctx.fillStyle = '#2f7fb0'; ctx.beginPath(); ctx.moveTo(0, s); for (let i = 0; i <= 24; i++) ctx.lineTo(i / 24 * s, (70 + Math.sin(i / 24 * Math.PI * 4 + p) * 2.5) * k); ctx.lineTo(s, s); ctx.fill();
+}
+function cardSize() { return { w: 1200, h: 720 }; }
+function drawCard(ctx, r, pics) {
+  const { w, h } = cardSize(); ctx.fillStyle = '#0d0f1e'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#eef0ff'; ctx.font = `700 46px ${SANS}`; ctx.fillText(clip(ctx, headline(r), w - 100), 50, 86);
+  const bw = 352, names = ['Last frame', 'First frame', 'Both at once'];
+  pics.forEach((p, i) => { const x = 50 + i * (bw + 22), pw = p.naturalWidth || p.width, ph = p.naturalHeight || p.height, z = Math.max(bw / pw, 420 / ph); ctx.save(); ctx.beginPath(); ctx.rect(x, 130, bw, 420); ctx.clip(); ctx.drawImage(p, x + (bw - pw * z) / 2, 130 + (420 - ph * z) / 2, pw * z, ph * z); ctx.restore(); });
+  const x = 50 + 2 * (bw + 22), z = p => Math.max(bw / p.width, 420 / p.height); ctx.save(); ctx.beginPath(); ctx.rect(x, 130, bw, 420); ctx.clip(); pics.forEach((p, i) => { ctx.globalAlpha = i ? .5 : 1; ctx.drawImage(p, x + (bw - p.width * z(p)) / 2, 130 + (420 - p.height * z(p)) / 2, p.width * z(p), p.height * z(p)); }); ctx.restore();
+  ctx.fillStyle = '#aab1e0'; ctx.font = `500 26px ${SANS}`; names.forEach((n, i) => ctx.fillText(n, 50 + i * (bw + 22), 590)); ctx.fillStyle = '#5ef0c0'; ctx.font = `600 32px ${SANS}`; wrap(ctx, advice(r), w - 100).slice(0, 2).forEach((l, i) => ctx.fillText(l, 50, 648 + i * 40));
+}
+</script>
+<script id="ui">
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+function download(name, text, type = 'text/plain') { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(new Blob([text], { type })); a.click(); }
+// Shows the tool's own picture on the page and saves the same thing.
+function paintInto(canvas, size, draw) { canvas.width = size.w; canvas.height = size.h; draw(canvas.getContext('2d')); }
+function savePicture(name, size, draw) { const c = document.createElement('canvas'); paintInto(c, size, draw); const a = document.createElement('a'); a.download = name + '.png'; a.href = c.toDataURL('image/png'); a.click(); }
+function onDrop(box, input, take) {
+  input.addEventListener('change', () => input.files.length && take([...input.files]));
+  for (const n of ['dragenter', 'dragover']) box.addEventListener(n, e => { e.preventDefault(); box.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) box.addEventListener(n, () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+}
+// Opens pictures and shrinks them to the size the checks work on. Nothing is uploaded.
+async function openPicture(file) { const url = URL.createObjectURL(file), img = new Image(); img.src = url; try { await img.decode(); } catch { throw new Error(`${file.name} isn't a picture this browser can open`); } return img; }
+function pixelsOf(source, w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); const sw = source.naturalWidth || source.videoWidth || source.width, sh = source.naturalHeight || source.videoHeight || source.height, k = Math.max(w / sw, h / sh); x.drawImage(source, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k); return x.getImageData(0, 0, w, h).data; }
+const RATE = 12; let job = 0;
+const seek = (v, t) => new Promise((ok, no) => { v.onseeked = ok; v.onerror = () => no(new Error('the browser stopped reading this clip')); v.currentTime = t; });
+const keep = v => { const k = Math.min(1, 700 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c; };
+function show(r, pics) {
+  const out = $('out'); out.replaceChildren(el('div', 'big', headline(r)), el('p', '', advice(r))); if (r.still) out.append(el('p', 'soft', 'This clip hardly moves, so even a small change shows.'));
+  const c = el('canvas', 'view'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', `The last frame, the first frame, and both on top of each other. ${headline(r)}`); paintInto(c, cardSize(), x => drawCard(x, r, pics)); out.append(c);
+  const b = el('button', '', 'Save picture'); b.onclick = () => savePicture('does-it-loop', cardSize(), x => drawCard(x, r, pics)); const row = el('div', 'row'); row.append(b); out.append(row);
+}
+async function read(file) {
+  const mine = ++job, out = $('out'), v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);
+  try {
+    await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = () => no(new Error("this browser can't open that kind of video. MP4 with H.264 works almost everywhere")); });
+    if (!(v.duration > .3)) throw new Error('that clip is too short to check'); if (v.duration > 90) throw new Error('that clip is over 90 seconds');
+    const n = Math.max(4, Math.round(v.duration * RATE)), end = v.duration - .03, bar = el('progress'); bar.max = n; out.replaceChildren(el('p', '', 'Reading the frames'), bar); const frames = []; let first, last;
+    for (let i = 0; i < n; i++) { const t = end * i / (n - 1); await seek(v, t); if (mine !== job) return; frames.push({ t, d: pixelsOf(v, W, H) }); bar.value = i; if (!i) first = keep(v); if (i === n - 1) last = keep(v); }
+    show(findLoop(frames), [last, first]);
+  } catch (e) { if (mine === job) out.replaceChildren(el('p', '', `Sorry, ${e.message}.`)); } finally { URL.revokeObjectURL(v.src); }
+}
+onDrop($('drop'), $('file'), files => read(files[0]));
+$('demo').onclick = () => { job++; const at = (t, s) => { const c = document.createElement('canvas'); c.width = c.height = s; drawDemo(c.getContext('2d'), t, s); return c; }, frames = Array.from({ length: 43 }, (_, i) => ({ t: i / 12, d: at(i / 12, W).getContext('2d').getImageData(0, 0, W, H).data })); show(findLoop(frames), [at(42 / 12, 700), at(0, 700)]); };
+</script>
+</body>
+</html>

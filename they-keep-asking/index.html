@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>they-keep-asking: the question your comments keep asking</title>
+<meta name="description" content="Paste your comments and see which questions come up again and again in different words.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<style>
+:root { --bg:#dff3ec; --ink:#0d2b25; --field:#f6fdfa; --line:#8dbcae; --accent:#e0592a; --font:system-ui, "Segoe UI", sans-serif; }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 var(--font); }
+main { max-width: var(--wide, 920px); margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: clamp(30px, 6.5vw, 50px); line-height: 1.06; letter-spacing: -.02em; margin: 0 0 10px; text-wrap: balance; }
+h2 { font-size: 22px; line-height: 1.25; margin: 32px 0 10px; }
+p { margin: 0 0 14px; max-width: 64ch; }
+label { display: block; font-weight: 650; margin: 14px 0 4px; }
+textarea, input[type=text], input[type=number], select { width: 100%; font: 16px/1.5 var(--font); color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: var(--round, 4px); padding: 10px 12px; }
+textarea { min-height: 170px; resize: vertical; }
+input[type=range] { width: 100%; accent-color: var(--accent); min-height: 32px; }
+button { font: 650 15px var(--font); min-height: 44px; padding: 9px 16px; color: var(--ink); background: var(--field); border: 1px solid var(--ink); border-radius: var(--round, 4px); cursor: pointer; }
+button.main { background: var(--ink); color: var(--bg); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; align-items: center; }
+.fields { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); }
+.drop { border: 2px dashed var(--line); border-radius: var(--round, 4px); padding: 14px 16px; margin: 14px 0; }
+.drop.over { border-color: var(--accent); }
+.drop label { margin-top: 0; }
+.big { font-size: clamp(24px, 5vw, 38px); line-height: 1.15; font-weight: 750; letter-spacing: -.01em; margin: 26px 0 12px; max-width: 26ch; text-wrap: balance; }
+.soft { opacity: .78; }
+.scroll { overflow-x: auto; }
+canvas.view { display: block; width: 100%; height: auto; }
+.q { background: #f6fdfa; border-radius: 14px 14px 14px 2px; padding: 14px 18px; margin: 0 0 12px; } .q strong { font-size: 19px; } .q ul { margin: 8px 0 0; padding-left: 20px; }
+</style>
+</head>
+<body>
+<main>
+<h1>What do your viewers keep asking?</h1>
+<p>Paste the comments from your videos. Questions that ask the same thing in different words get counted together, so the next video idea is at the top.</p>
+<label for="text">Comments, copied from the page or one per line</label><textarea id="text" style="min-height:220px"></textarea><div class="row"><button id="demo">Try made-up comments</button></div><div id="out" aria-live="polite"></div>
+<p class="soft">It groups by shared words, so two questions with no words in common stay apart. It works best in English. Nothing you paste leaves this page.</p>
+</main>
+<script id="core">
+'use strict';
+const SANS = 'system-ui, "Segoe UI", Inter, sans-serif', MONO = 'ui-monospace, Consolas, "DejaVu Sans Mono", monospace', SERIF = 'Georgia, "Times New Roman", serif';
+function wrap(ctx, text, max) { const out = []; let line = ''; for (const w of String(text).split(/\s+/)) { const t = line ? line + ' ' + w : w; if (line && ctx.measureText(t).width > max) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }
+function clip(ctx, text, max) { let s = String(text); if (ctx.measureText(s).width <= max) return s; while (s && ctx.measureText(s + '…').width > max) s = s.slice(0, -1); return s.trimEnd() + '…'; }
+const wordsIn = text => String(text).match(/[\p{L}\p{N}]+(?:['’.,-][\p{L}\p{N}]+)*%?/gu) || [];
+// Splits on sentence ends and line breaks, but not after "Dr." or inside "3.5".
+const sentencesIn = text => String(text).replace(/\b(Mr|Mrs|Ms|Dr|St|vs|etc|e\.g|i\.e|No)\./g, '$1\u0001').split(/(?<=[.!?…]["'”’)]?)\s+|\n+/).map(s => s.replace(/\u0001/g, '.').trim()).filter(s => /[\p{L}\p{N}]/u.test(s));
+const SMALL = new Set(`a an and are as at be been but by can could did do does for from get got had has have he her him his how i if in into is it its just like me more most my no not now of on one or our out really she should so some than that the their them then there these they this those to too up us very was we were what when where which who why will with would you your im ive dont youre its thats were gonna want know think going make video videos also about because actually`.split(' '));
+const root = w => { w = w.toLowerCase().replace(/['’]/g, ''); for (const end of ['ingly', 'edly', 'ing', 'ies', 'ed', 'es', 'ly', 's']) if (w.length >= end.length + 3 && w.endsWith(end)) return w.slice(0, -end.length) + (end === 'ies' ? 'y' : ''); return w; };
+const keyWords = text => [...new Set((String(text).match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || []).map(w => w.toLowerCase().replace(/['’]/g, '')).filter(w => !SMALL.has(w) && w.length > 1).map(root).map(w => w.replace(/e$/, '')))];
+// How much two texts share, from 0 to 1. Rare words count for more than common ones.
+function alikeness(texts) {
+  const bags = texts.map(keyWords), seen = new Map();
+  bags.forEach(b => b.forEach(w => seen.set(w, (seen.get(w) || 0) + 1)));
+  const weight = w => Math.log(1 + texts.length / seen.get(w));
+  const size = bags.map(b => Math.sqrt(b.reduce((s, w) => s + weight(w) ** 2, 0)));
+  return (i, j) => { const other = new Set(bags[j]), both = bags[i].filter(w => other.has(w)); if (both.length < 2) return 0;
+    const shared = both.reduce((s, w) => s + weight(w) ** 2, 0), small = Math.min(size[i], size[j]) ** 2;
+    // A short sentence that sits whole inside a longer one is still a repeat.
+    return .5 * shared / (size[i] * size[j]) + .5 * shared / small; };
+}
+const ASKS = /^(?:(?:hey|hi|ok|okay|so|but|and|wait|please|pls|bro|dude|yo|omg|lol|great video|love (?:this|it))[,!.]*\s+)*(?:how|what|whats|what's|where|wheres|where's|when|why|who|which|can|could|do|does|did|is|are|will|would|should|any(?:one|body)? (?:know|chance)|has anyone|can someone)\b/i;
+// What the comment page adds around the words: names, ages, like counts, reply buttons.
+const CHROME = /^(?:@[\w.-]+(?:\s*[•·]?\s*\d+ .* ago.*)?|\d+[.,]?\d*[KM]?|reply|\d+ repl(?:y|ies)|(?:show|hide|read) (?:more|less|repl.*)|\d+ (?:second|minute|hour|day|week|month|year)s? ago(?: \(edited\))?|(?:pinned|liked) by .*|translate to .*|like|dislike)$/i;
+function findQuestions(text) {
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l && !CHROME.test(l)), all = [];
+  for (const l of lines) for (const s of sentencesIn(l)) { const q = s.replace(/^@[\w.-]+\s+/, '').trim(); if ((/\?["'”)]*$/.test(q) || ASKS.test(q) && wordsIn(q).length >= 4 && !/[!]$/.test(q)) && keyWords(q).length) all.push(q); }
+  const seen = new Set(), list = all.filter(q => { const k = q.toLowerCase(); return seen.has(k) ? false : seen.add(k); }), copies = q => all.filter(a => a.toLowerCase() === q.toLowerCase()).length;
+  // The most typical question leads each group. Others join the group they are closest to.
+  const like = alikeness(list), order = list.map((_, i) => [i, list.reduce((s, __, j) => s + (i !== j && like(i, j) >= .4 ? 1 : 0), 0)]).sort((a, b) => b[1] - a[1] || a[0] - b[0]), groups = [];
+  for (const [i] of order) { let best = null, top = .4; for (const g of groups) { const s = like(g.lead, i); if (s >= top) { best = g; top = s; } } if (best) best.at.push(i); else groups.push({ lead: i, at: [i] }); }
+  const out = groups.map(g => ({ question: list[g.lead], asked: g.at.reduce((s, i) => s + copies(list[i]), 0), all: g.at.map(i => list[i]) })).sort((a, b) => b.asked - a.asked);
+  return { comments: lines.length, questions: all.length, groups: out };
+}
+const headline = r => (!r.questions ? 'No questions in there' : r.groups[0].asked > 1 ? `Asked ${r.groups[0].asked} times, in ${r.groups[0].all.length === 1 ? 'the same words' : r.groups[0].all.length + ' different ways'}` : 'Nobody asked the same thing twice');
+const DEMO = `What camera do you use for the night shots?\nThis was so relaxing\nwhich camera is that at night\nGreat video! How long did the restoration take?\nI need to know what camera you used\nlove from Cebu\nHow do you get the rust off without scratching it?\nHow long did this whole restoration take you\nbro what camera for night shots???\nWhere did you find the lamp?\ncan you do a video on the camera you use at night\nwhat do you use to get rust off\nThe ending got me\nDid you keep the lamp?`;
+function cardSize(r) { return { w: 1200, h: 170 + r.groups.filter(g => g.asked > 1).slice(0, 4).length * 150 + 10 }; }
+function drawCard(ctx, r) {
+  const { w, h } = cardSize(r); ctx.fillStyle = '#dff3ec'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#0d2b25'; ctx.font = `700 50px ${SANS}`; ctx.fillText('What your viewers keep asking', 50, 90);
+  r.groups.filter(g => g.asked > 1).slice(0, 4).forEach((g, i) => { const y = 136 + i * 150; ctx.fillStyle = '#e0592a'; ctx.font = `800 76px ${SANS}`; const n = String(g.asked); ctx.fillText(n, 50, y + 88); ctx.fillStyle = '#f6fdfa'; ctx.beginPath(); ctx.roundRect(170, y, w - 220, 128, [4, 24, 24, 24]); ctx.fill(); ctx.fillStyle = '#0d2b25'; ctx.font = `650 32px ${SANS}`; ctx.fillText(clip(ctx, g.question, w - 280), 200, y + 54); ctx.fillStyle = '#4f7369'; ctx.font = `400 26px ${SANS}`; const o = g.all.find(q => q !== g.question); if (o) ctx.fillText(clip(ctx, `also: ${o}`, w - 280), 200, y + 96); });
+}
+</script>
+<script id="ui">
+'use strict';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined) n.textContent = text; return n; };
+function download(name, text, type = 'text/plain') { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(new Blob([text], { type })); a.click(); }
+// Shows the tool's own picture on the page and saves the same thing.
+function paintInto(canvas, size, draw) { canvas.width = size.w; canvas.height = size.h; draw(canvas.getContext('2d')); }
+function savePicture(name, size, draw) { const c = document.createElement('canvas'); paintInto(c, size, draw); const a = document.createElement('a'); a.download = name + '.png'; a.href = c.toDataURL('image/png'); a.click(); }
+function onDrop(box, input, take) {
+  input.addEventListener('change', () => input.files.length && take([...input.files]));
+  for (const n of ['dragenter', 'dragover']) box.addEventListener(n, e => { e.preventDefault(); box.classList.add('over'); });
+  for (const n of ['dragleave', 'drop']) box.addEventListener(n, () => box.classList.remove('over'));
+  box.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) take([...e.dataTransfer.files]); });
+}
+function show() {
+  const out = $('out'); out.replaceChildren(); if (!$('text').value.trim()) return; const r = findQuestions($('text').value); out.append(el('div', 'big', headline(r))); if (!r.questions) return; out.append(el('p', '', `${r.questions} questions in ${r.comments} comments.`));
+  for (const g of r.groups.slice(0, 40)) { const d = el('div', 'q'); d.append(el('strong', '', g.question), el('div', 'soft', g.asked === 1 ? 'asked once' : `asked ${g.asked} times`)); if (g.all.length > 1) { const ul = el('ul'); g.all.slice(1, 9).forEach(q => ul.append(el('li', '', q))); d.append(ul); } out.append(d); }
+  if (r.groups[0].asked > 1) { const b = el('button', '', 'Save picture'); b.onclick = () => savePicture('they-keep-asking', cardSize(r), x => drawCard(x, r)); const row = el('div', 'row'); row.append(b); out.append(row); }
+}
+$('text').oninput = show;
+$('demo').onclick = () => { $('text').value = DEMO; show(); };
+</script>
+</body>
+</html>
