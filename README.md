@@ -49,9 +49,9 @@
 
 ## How to run them
 
-12 of them are web pages. Open one, or download its `index.html` and use it offline. They have no accounts and no tracking, and a content policy in each file blocks it from sending anything anywhere.
+13 of them are web pages. Open one, or download its `index.html` and use it offline. They have no accounts and no tracking, and a content policy in each file blocks it from sending anything anywhere.
 
-6 run in a terminal: lastyear, yes-receipt, straightstory, final-final, last-look, mixed-footage. You need [Node 20 or newer](https://nodejs.org) and Git. last-look and mixed-footage also need [ffmpeg](https://ffmpeg.org/download.html).
+6 run in a terminal: lastyear (it has a page too), yes-receipt, straightstory, final-final, last-look, mixed-footage. You need [Node 20 or newer](https://nodejs.org) and Git. last-look and mixed-footage also need [ffmpeg](https://ffmpeg.org/download.html).
 
 ```
 npx github:Eltz0/little-oddities-side-quest lastyear demo
@@ -61,6 +61,6 @@ Each has a demo with made-up data, so you can see what it does before you use yo
 
 ## Changing them
 
-No packages to install. `npm test` runs the tests. The video pages are built from `src/`, so change them there and run `npm run build`.
+No packages to install. `npm test` runs the tests. The video pages and lastyear's page are built from `src/`, so change them there and run `npm run build`.
 
 MIT. Made by [@Kiropyyy](https://x.com/Kiropyyy).

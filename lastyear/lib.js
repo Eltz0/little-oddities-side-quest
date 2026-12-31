@@ -165,4 +165,16 @@ function checkSecurityTxt(text, now) {
   return when && now - when >= DAY ? [{ kind: 'security.txt', what: `security.txt expired ${ago(when, now)}`, quote: m[0].trim() }] : [];
 }
 
-module.exports = { parseDate, readHtml, readSource, check, checkLine, checkSecurityTxt };
+// The same footer on every page is one problem, not twenty-five.
+function summarize(results) {
+  const footers = new Map(), groups = [];
+  for (const r of results) for (const f of r.found) if (f.kind === 'footer') footers.set(f.quote, [...(footers.get(f.quote) || []), f]);
+  for (const r of results) {
+    const list = r.found.filter(f => !(f.kind === 'footer' && footers.get(f.quote).length > 1));
+    if (list.length) groups.push({ page: r.page, list });
+  }
+  for (const list of footers.values()) if (list.length > 1) groups.push({ pages: list.length, list: [list[0]] });
+  return { groups, things: groups.reduce((n, g) => n + g.list.length, 0), read: results.filter(r => !r.extra).length, places: results.filter(r => r.found.length).length };
+}
+
+module.exports = { summarize, parseDate, readHtml, readSource, check, checkLine, checkSecurityTxt };
