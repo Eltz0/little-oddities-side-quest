@@ -35,6 +35,11 @@
     "final-final/",
     "last-look/",
     "mixed-footage/",
+    "!yes-receipt/index.html",
+    "!straightstory/index.html",
+    "!final-final/index.html",
+    "!last-look/index.html",
+    "!mixed-footage/index.html",
     "!**/demo.png",
     "!**/*.test.js"
   ]

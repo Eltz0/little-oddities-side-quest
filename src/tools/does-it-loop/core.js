@@ -22,9 +22,9 @@ function drawDemo(ctx, t, s = W) {
 }
 function cardSize() { return { w: 1200, h: 720 }; }
 function drawCard(ctx, r, pics) {
-  const { w, h } = cardSize(); ctx.fillStyle = '#0d0f1e'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#eef0ff'; ctx.font = `700 46px ${SANS}`; ctx.fillText(clip(ctx, headline(r), w - 100), 50, 86);
+  const { w, h } = cardSize(); ctx.fillStyle = '#0b1016'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#ffffff'; ctx.font = `700 46px ${SANS}`; ctx.fillText(clip(ctx, headline(r), w - 100), 50, 86);
   const bw = 352, names = ['Last frame', 'First frame', 'Both at once'];
   pics.forEach((p, i) => { const x = 50 + i * (bw + 22), pw = p.naturalWidth || p.width, ph = p.naturalHeight || p.height, z = Math.max(bw / pw, 420 / ph); ctx.save(); ctx.beginPath(); ctx.rect(x, 130, bw, 420); ctx.clip(); ctx.drawImage(p, x + (bw - pw * z) / 2, 130 + (420 - ph * z) / 2, pw * z, ph * z); ctx.restore(); });
   const x = 50 + 2 * (bw + 22), z = p => Math.max(bw / p.width, 420 / p.height); ctx.save(); ctx.beginPath(); ctx.rect(x, 130, bw, 420); ctx.clip(); pics.forEach((p, i) => { ctx.globalAlpha = i ? .5 : 1; ctx.drawImage(p, x + (bw - p.width * z(p)) / 2, 130 + (420 - p.height * z(p)) / 2, p.width * z(p), p.height * z(p)); }); ctx.restore();
-  ctx.fillStyle = '#aab1e0'; ctx.font = `500 26px ${SANS}`; names.forEach((n, i) => ctx.fillText(n, 50 + i * (bw + 22), 590)); ctx.fillStyle = '#5ef0c0'; ctx.font = `600 32px ${SANS}`; wrap(ctx, advice(r), w - 100).slice(0, 2).forEach((l, i) => ctx.fillText(l, 50, 648 + i * 40));
+  ctx.fillStyle = '#aebccb'; ctx.font = `500 26px ${SANS}`; names.forEach((n, i) => ctx.fillText(n, 50 + i * (bw + 22), 590)); ctx.fillStyle = '#c8f751'; ctx.font = `600 32px ${SANS}`; wrap(ctx, advice(r), w - 100).slice(0, 2).forEach((l, i) => ctx.fillText(l, 50, 648 + i * 40));
 }

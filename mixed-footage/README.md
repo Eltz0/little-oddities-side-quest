@@ -4,6 +4,8 @@ Finds the clips that won't match your timeline before you start editing.
 
 ![A made-up shoot with four clips to convert](demo.png)
 
+**[Open the page](https://eltz0.github.io/little-oddities-side-quest/mixed-footage/)** and drop in your MP4 and MOV clips. The command below also reads other formats and whole folders.
+
 ```
 npx github:Eltz0/little-oddities-side-quest mixed-footage ./footage
 ```

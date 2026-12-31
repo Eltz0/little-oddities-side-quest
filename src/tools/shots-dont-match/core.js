@@ -26,6 +26,6 @@ function drawDemo(ctx, k) {
 }
 function cardSize(r) { const n = Math.min(6, r.shots.length), rows = Math.ceil(n / 3); return { w: 1200, h: 150 + rows * 304 }; }
 function drawCard(ctx, r, pics) {
-  const { w, h } = cardSize(r); ctx.fillStyle = '#e7e4df'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#1c1b19'; ctx.font = `700 52px ${SANS}`; ctx.fillText(headline(r), 45, 90);
-  pics.slice(0, 6).forEach((p, i) => { const x = 45 + (i % 3) * 377, y = 130 + Math.floor(i / 3) * 304, s = r.shots[i]; ctx.drawImage(p, x, y, 356, 200); if (s.why.length) { ctx.strokeStyle = '#c4391d'; ctx.lineWidth = 8; ctx.strokeRect(x, y, 356, 200); } ctx.fillStyle = s.why.length ? '#c4391d' : '#5d584f'; ctx.font = `${s.why.length ? 700 : 500} 25px ${SANS}`; ctx.fillText(clip(ctx, `${i + 1}  ${s.why.length ? s.why.slice(0, 2).join(', ') : 'fits'}`, 352), x, y + 244); });
+  const { w, h } = cardSize(r); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); ctx.fillStyle = '#0b1016'; ctx.font = `600 52px ${SANS}`; ctx.fillText(headline(r), 45, 90);
+  pics.slice(0, 6).forEach((p, i) => { const x = 45 + (i % 3) * 377, y = 130 + Math.floor(i / 3) * 304, s = r.shots[i]; ctx.drawImage(p, x, y, 356, 200); if (s.why.length) { ctx.strokeStyle = '#c2371c'; ctx.lineWidth = 8; ctx.strokeRect(x, y, 356, 200); } ctx.fillStyle = s.why.length ? '#c2371c' : '#55616f'; ctx.font = `${s.why.length ? 600 : 500} 25px ${SANS}`; ctx.fillText(clip(ctx, `${i + 1}  ${s.why.length ? s.why.slice(0, 2).join(', ') : 'fits'}`, 352), x, y + 244); });
 }

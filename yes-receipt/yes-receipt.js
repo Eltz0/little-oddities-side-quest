@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { findSettings, read, total, redact } = require('./lib.js');
+const { findSettings, read, total, redact, buildLines } = require('./lib.js');
 
 const HELP = `yes-receipt: everything you told Claude Code it never has to ask about again
 
@@ -55,42 +55,7 @@ const color = process.stdout.isTTY && !process.env.NO_COLOR || process.env.FORCE
 const paint = c => s => (color ? `\x1b[${c}m${s}\x1b[0m` : s);
 const bold = paint('1'), dim = paint('90'), red = paint('31;1');
 
-const W = 44;
-const mid = s => ' '.repeat(Math.max(0, Math.floor((W - s.length) / 2))) + s;
-const row = (a, b) => `${a} ${'.'.repeat(Math.max(2, W - a.length - String(b).length - 2))} ${b}`;
-const lines = buildLines();
-
-function buildLines() {
-  const out = [];
-  const put = (text, style = '') => out.push({ text, style });
-  const heavy = sum.rows.filter(r => r.heavy).sort((a, b) => b.count - a.count);
-  const light = sum.rows.filter(r => !r.heavy).sort((a, b) => b.count - a.count);
-  put(mid('THINGS YOU SAID YES TO'), 'bold');
-  put(mid('and will not be asked about again'), 'dim');
-  put(mid(new Date().toISOString().slice(0, 10)), 'dim');
-  put('='.repeat(W), 'dim');
-  if (heavy.length) {
-    put('HARD TO UNDO', 'bold');
-    heavy.forEach(r => put(row(r.label, `x${r.count}`), 'red'));
-    put('');
-  }
-  if (light.length) {
-    put('EVERYDAY', 'bold');
-    light.forEach(r => put(row(r.label, `x${r.count}`)));
-  }
-  put('-'.repeat(W), 'dim');
-  put(row('STANDING YESES', sum.yes), 'bold');
-  put(row('Standing nos', sum.no));
-  put(row('Settings files', files.length));
-  if (sum.bypass.length) put(row('Set to never ask at all', sum.bypass.length), 'red');
-  if (sum.secrets.length) put(row('Passwords and keys saved inside', sum.secrets.length), 'red');
-  const leaked = sum.secrets.filter(s => s.tracked).length;
-  if (leaked) put(row('  of those, committed to git', leaked), 'red');
-  put('='.repeat(W), 'dim');
-  put(mid('NO REFUNDS'), 'bold');
-  put(mid('(but you can delete the rule)'), 'dim');
-  return out;
-}
+const lines = buildLines(sum, new Date().toISOString().slice(0, 10));
 
 const styles = { bold, dim, red, '': s => s };
 console.log('\n' + lines.map(l => '   ' + styles[l.style](l.text)).join('\n') + '\n');

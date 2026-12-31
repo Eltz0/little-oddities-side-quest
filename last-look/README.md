@@ -4,6 +4,8 @@ Watches your export and tells you what broke before you upload.
 
 ![A made-up export with black frames and a silent part](demo.png)
 
+**[Open the page](https://eltz0.github.io/little-oddities-side-quest/last-look/)** to see it on a made-up export. Your own video needs the command, because a browser can skip frames.
+
 ```
 npx github:Eltz0/little-oddities-side-quest last-look my-video.mp4
 ```

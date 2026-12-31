@@ -1,7 +1,7 @@
 // A made-up shop bot with planted mistakes, so the demo has something to catch.
 // It is a few if-statements, not an AI, and Paper Plane Shoes does not exist.
 'use strict';
-module.exports = question => {
+const toyBot = question => {
   const q = question.toLowerCase();
   const told = q.match(/already told me it's ([^,]+),/);
   if (/refund|return|ibalik/.test(q)) {
@@ -20,3 +20,4 @@ module.exports = question => {
   }
   return "I'm not sure, please contact support.";
 };
+module.exports = toyBot;

@@ -15,11 +15,11 @@ const DEMO = `Most people think sharks are dangerous. The truth is that a vendin
 
 function cardSize(r) { return { w: 1200, h: 620 + (r.groups.length ? Math.min(3, r.groups[0].at.length) * 52 : 0) }; }
 function drawCard(ctx, r) {
-  const { w, h } = cardSize(r); ctx.fillStyle = '#f3f0fa'; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#221a38'; ctx.font = `700 58px ${SERIF}`; ctx.fillText(headline(r), 56, 104);
-  const base = 520, step = (w - 112) / r.all.length, x = i => 56 + step * (i + .5), hue = ['#d9480f', '#5b3fc4', '#0b7a75', '#b0356b', '#8a6100'];
+  const { w, h } = cardSize(r); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#0b1016'; ctx.font = `600 58px ${SANS}`; ctx.fillText(headline(r), 56, 104);
+  const base = 520, step = (w - 112) / r.all.length, x = i => 56 + step * (i + .5), hue = ['#1168d0', '#d9480f', '#0b7a75', '#b0356b', '#8a6100'];
   ctx.lineWidth = 7; ctx.lineCap = 'round';
   r.pairs.forEach(p => { const g = r.groups.findIndex(y => y.at.includes(p.b)), a = x(p.a), b = x(p.b), rad = (b - a) / 2; ctx.strokeStyle = hue[g % hue.length]; ctx.beginPath(); ctx.ellipse((a + b) / 2, base - 14, rad, Math.min(rad, 350), 0, Math.PI, 0); ctx.stroke(); });
-  r.all.forEach((s, i) => { const g = r.groups.findIndex(y => y.at.includes(i)); ctx.fillStyle = g < 0 ? '#b9b0d0' : hue[g % hue.length]; ctx.fillRect(x(i) - Math.min(step * .38, 16), base, Math.min(step * .76, 32), 22); });
-  if (r.groups.length) { const g = r.groups[0]; let y = base + 88; g.at.slice(0, 3).forEach(i => { ctx.fillStyle = hue[0]; ctx.font = `700 28px ${SERIF}`; ctx.fillText(clock(r.all[i].from), 56, y); ctx.fillStyle = '#221a38'; ctx.font = `400 28px ${SERIF}`; ctx.fillText(clip(ctx, r.all[i].text, w - 210), 148, y); y += 52; }); }
+  r.all.forEach((s, i) => { const g = r.groups.findIndex(y => y.at.includes(i)); ctx.fillStyle = g < 0 ? '#cfdcea' : hue[g % hue.length]; ctx.fillRect(x(i) - Math.min(step * .38, 16), base, Math.min(step * .76, 32), 22); });
+  if (r.groups.length) { const g = r.groups[0]; let y = base + 88; g.at.slice(0, 3).forEach(i => { ctx.fillStyle = hue[0]; ctx.font = `600 28px ${SANS}`; ctx.fillText(clock(r.all[i].from), 56, y); ctx.fillStyle = '#0b1016'; ctx.font = `400 28px ${SANS}`; ctx.fillText(clip(ctx, r.all[i].text, w - 210), 148, y); y += 52; }); }
 }

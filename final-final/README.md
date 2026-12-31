@@ -4,6 +4,8 @@ Finds the real newest version among your "final" files.
 
 ![A made-up project with six versions of one export](demo.png)
 
+**[Open the page](https://eltz0.github.io/little-oddities-side-quest/final-final/)** and pick a project folder. Nothing is uploaded. The command below does the same.
+
 ```
 npx github:Eltz0/little-oddities-side-quest final-final ./my-project
 ```

@@ -4,6 +4,8 @@ Ask your chatbot one question many ways. See when the answer changes.
 
 ![One question asked eight ways, three wrong answers](demo.png)
 
+**[Open the page](https://eltz0.github.io/little-oddities-side-quest/straightstory/)** to see the demo, or to test your own bot by hand: it writes the messages, you paste them in and paste the answers back. The command below does the asking for you.
+
 ```
 npx github:Eltz0/little-oddities-side-quest straightstory demo
 ```

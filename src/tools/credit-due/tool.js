@@ -1,7 +1,12 @@
-module.exports = { title: 'check the music and footage credits in your description', about: 'Paste your credits and see what each one is missing, and which licences do not fit a video that earns money.', h1: 'Are your credits complete?', lead: 'Paste the music and footage credits from your description. Each one gets checked for the name, the source and the licence, and for licences that don\'t allow ads.',
-vars: '--bg:#f4f7f9; --ink:#12232e; --field:#fff; --line:#a9bac5; --accent:#0b6e99; --font:system-ui, "Segoe UI", sans-serif;', libs: ['draw'],
-css: '.item { background: #fff; padding: 14px 16px; margin: 0 0 10px; } .item p { margin: 0 0 6px; } .stop { color: #a3201a; font-weight: 650; } .ask { color: #7a5200; font-weight: 650; } .good { color: #14663c; font-weight: 650; } .checks { font-weight: 400; display: flex; gap: 8px; align-items: center; margin: 6px 0; }',
-body: `<label for="text">Credits, with a blank line between them or one per line</label><textarea id="text"></textarea>
-<label class="checks"><input type="checkbox" id="money" checked> This video earns money, or has a sponsor</label><label class="checks"><input type="checkbox" id="changed" checked> I cut or changed the material</label>
-<div class="row"><button id="demo">Try made-up credits</button></div><div id="out" aria-live="polite"></div>`,
-note: 'This is a checklist, not legal advice. It reads what you wrote and can\'t check that a licence is real, so open the source page too. Nothing leaves this page.' };
+module.exports = {
+title: 'check the music and footage credits in your description',
+about: 'Paste your credits and see what each one is missing, and which licences do not fit a video that earns money.',
+h1: ['Would your credits', 'hold up?'],
+lead: "Paste the music and footage credits from your description. Each one is checked for the name, the source and the licence, and for licences that don't allow ads.",
+demo: 'Try made-up credits',
+own: 'Check mine',
+libs: ['draw'],
+input: `<label class="top" for="text">Credits, one per line or with a blank line between them</label><textarea class="input" id="text" placeholder="Paste your credits here"></textarea>
+<div class="row" style="margin-top:8px;gap:4px 22px"><label class="check"><input type="checkbox" id="money" checked> This video earns money, or has a sponsor</label><label class="check"><input type="checkbox" id="changed" checked> I cut or changed the material</label></div>`,
+halves: [['It checks', ['Whether each credit has a name, a source and a licence', "Licences that don't fit a video with ads, or a changed version", 'What to add to each one']], ['It misses', ['Whether the licence is real. It reads only what you wrote, so open the source page too.', 'Anything a lawyer would know. This is a checklist, not legal advice.']]],
+note: 'Nothing you paste leaves this page.' };

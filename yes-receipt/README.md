@@ -4,6 +4,8 @@ Every "yes, and don't ask again" you gave Claude Code, on one receipt.
 
 ![A receipt of made-up approvals](demo.png)
 
+**[Open the page](https://eltz0.github.io/little-oddities-side-quest/yes-receipt/)** and drop in your settings files. The command below finds every project for you.
+
 ```
 npx github:Eltz0/little-oddities-side-quest yes-receipt
 ```

@@ -1,10 +1,13 @@
-module.exports = { title: 'find the points your script makes more than once', about: 'Paste a script and see every sentence that says something you already said, joined by an arc.', h1: 'Did you already say that?', lead: 'Paste a long script. Sentences that repeat an earlier point get joined up, even when the words changed a little.',
-vars: '--bg:#f3f0fa; --ink:#221a38; --field:#fff; --line:#b9b0d0; --accent:#d9480f; --font:Georgia, "Times New Roman", serif;', libs: ['draw', 'time', 'words', 'alike'],
-css: `.pair { background: #fff; border-radius: 4px; padding: 14px 16px; margin: 0 0 10px; } .pair p { margin: 0 0 6px; max-width: none; } .pair b { font-weight: 700; margin-right: 8px; }`,
-body: `<label for="text">Script</label>
-<textarea id="text"></textarea>
-<label for="how">How alike two sentences must be</label>
-<input type="range" id="how" min="25" max="85" value="45">
-<div class="row"><button id="demo">Try a made-up script</button></div>
-<div id="out" aria-live="polite"></div>`,
-note: 'It compares words, so it misses a point repeated in completely new words, and some repeats are there on purpose. Nothing you paste leaves this page.' };
+module.exports = {
+title: 'find the points your script makes more than once',
+about: 'Paste a script and see every sentence that says something you already said, joined by an arc.',
+h1: ['Did you already', 'say that?'],
+lead: 'Paste a long script. Sentences that repeat an earlier point get joined up, even when the words changed a little.',
+demo: 'Try a made-up script',
+own: 'Check my script',
+libs: ['draw', 'time', 'words', 'alike'],
+css: '.pair h3 { color: #0e4f9f; font: 500 14px var(--mono); } .pair p { margin: 0 0 8px; } .pair b { font: 500 14px var(--mono); margin-right: 10px; color: #0e4f9f; }',
+input: `<label class="top" for="text">Script</label><textarea class="input" id="text" placeholder="Paste your script here"></textarea>
+<div class="row" style="margin-top:10px;flex-wrap:nowrap;gap:16px"><label for="how" style="flex:none">How alike two sentences must be</label><input type="range" id="how" min="25" max="85" value="45"></div>`,
+halves: [['It shows', ['Sentences that repeat an earlier one, even when the words changed', "When each one is said, and about how many seconds you'd save"]], ['It misses', ['A point repeated in completely new words. It compares words, not meaning.', 'Repeats that are there on purpose. You decide which ones stay.']]],
+note: 'Nothing you paste leaves this page.' };

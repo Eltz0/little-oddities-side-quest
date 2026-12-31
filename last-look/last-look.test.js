@@ -22,3 +22,7 @@ test('finds everything wrong with a real video', { skip }, () => {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'last-look.js'), 'demo', '--json', '--ci'], { encoding: 'utf8' }); assert.equal(r.status, 1, r.stderr); const f = JSON.parse(r.stdout).found, all = f.map(x => x.what).join(' | ');
   assert.match(all, /opens on 0\.\d+ seconds of black/); assert.match(all, /flash of black, [23] frames/); assert.match(all, /doesn't move for [78]\.\d/); assert.match(all, /4\.\d seconds of silence/); assert.match(all, /ends on 3\.\d seconds of black/); assert.equal(f.length, 5, all);
 });
+test("the page's made-up export matches what the command says", { skip }, () => {
+  const { DEMO } = require('../load.js')(__dirname, 'DEMO'), r = JSON.parse(spawnSync(process.execPath, [path.join(__dirname, 'last-look.js'), 'demo', '--json'], { encoding: 'utf8' }).stdout), bare = t => t.replace(/[\d.]+/g, '#').replace('frames', 'frame');
+  assert.equal(JSON.stringify(DEMO.found.map(f => [f[1], bare(f[2]), f[3]])), JSON.stringify(r.found.map(f => [f.level, bare(f.what), f.why]))); assert.equal(DEMO.bad, r.bad); DEMO.found.forEach((f, i) => assert.ok(Math.abs(f[0] - r.found[i].at) < 1)); assert.equal(DEMO.spans.length, r.spans.length);
+});

@@ -11,7 +11,7 @@ You can also download `index.html` and open it. It's one file and works offline.
 ## What you get
 
 - A grid of hair, clothes, shoes and props for each character, shot by shot
-- Red where a detail changed
+- Green where a detail changed
 - "Not said" where the prompt leaves it out and the model has to guess
 
 ## What it misses

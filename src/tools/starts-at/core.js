@@ -43,17 +43,17 @@ function findStart(text, wpm = 150) {
 const headline = r => (!r.list.length ? '' : r.never ? 'This never gets to the point.' : r.start < 1 ? 'It starts right away.' : `Your video starts at ${clock(r.start)}`);
 
 const DEMO = `Hey guys, welcome back to the channel. If you're new here, my name is Sam and I make videos about old watches. Before we get started, make sure you hit the like button and subscribe, it really helps. A lot of you have been asking about this one, so I'm finally doing it. In today's video I'm going to show you something pretty crazy. So without further ado, let's get into it. This watch cost four dollars at a flea market. The seller told me it was broken. It wasn't, and what I found inside the case back is worth more than my car.`;
-const COLORS = { hello: '#ff9d8d', plug: '#ffcf4a', windup: '#ffb37a', ad: '#a9afff', other: '#d8d2c4' };
+const COLORS = { hello: '#ff9d8d', plug: '#ffcf4a', windup: '#ffb37a', ad: '#a9afff', other: '#d5dfea' };
 
 function cardSize() { return { w: 1200, h: 675 }; }
 function drawCard(ctx, r) {
-  const { w, h } = cardSize(); ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#1b1a17'; ctx.font = `700 74px ${SANS}`; ctx.fillText(headline(r), 56, 124);
+  const { w, h } = cardSize(); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#0b1016'; ctx.font = `600 74px ${SANS}`; ctx.fillText(headline(r), 56, 124);
   const span = Math.max(10, Math.min(r.end, r.start * 1.7 || 30)), x = t => 56 + (w - 112) * Math.min(1, t / span), top = 184, bh = 116;
-  for (const [i, s] of r.list.entries()) { if (s.from >= span) break; ctx.fillStyle = i < r.at ? COLORS[s.kind || 'other'] : '#1b1a17'; ctx.fillRect(x(s.from), top, x(s.to) - x(s.from) - 3, bh); }
-  if (!r.never && r.start >= 1) { ctx.fillStyle = '#e23d28'; ctx.fillRect(x(r.start) - 4, top - 22, 8, bh + 44); }
-  ctx.fillStyle = '#6b665a'; ctx.font = `500 26px ${SANS}`; ctx.fillText('0:00', 56, top + bh + 52); const e = clock(span); ctx.fillText(e, w - 56 - ctx.measureText(e).width, top + bh + 52);
+  for (const [i, s] of r.list.entries()) { if (s.from >= span) break; ctx.fillStyle = i < r.at ? COLORS[s.kind || 'other'] : '#0b1016'; ctx.fillRect(x(s.from), top, x(s.to) - x(s.from) - 3, bh); }
+  if (!r.never && r.start >= 1) { ctx.fillStyle = '#1168d0'; ctx.fillRect(x(r.start) - 4, top - 22, 8, bh + 44); }
+  ctx.fillStyle = '#55616f'; ctx.font = `500 26px ${SANS}`; ctx.fillText('0:00', 56, top + bh + 52); const e = clock(span); ctx.fillText(e, w - 56 - ctx.measureText(e).width, top + bh + 52);
   let y = 420; ctx.font = `600 32px ${SANS}`;
-  for (const [k, sec] of Object.entries(r.spent).sort((a, b) => b[1] - a[1]).slice(0, 4)) { ctx.fillStyle = COLORS[k]; ctx.fillRect(56, y - 26, 30, 30); ctx.fillStyle = '#1b1a17'; ctx.fillText(`${Math.max(1, Math.round(sec))} seconds of ${LABEL[k] || 'other talk'}`, 104, y); y += 50; }
-  if (!r.never && r.list[r.at]) { ctx.fillStyle = '#6b665a'; ctx.font = `400 28px ${SANS}`; const l = wrap(ctx, `First real line: "${r.list[r.at].text}"`, w - 112); ctx.fillText(l.length > 1 ? clip(ctx, l[0] + ' ' + l[1], w - 112) : l[0], 56, h - 38); }
+  for (const [k, sec] of Object.entries(r.spent).sort((a, b) => b[1] - a[1]).slice(0, 4)) { ctx.fillStyle = COLORS[k]; ctx.fillRect(56, y - 26, 30, 30); ctx.fillStyle = '#0b1016'; ctx.fillText(`${Math.max(1, Math.round(sec))} seconds of ${LABEL[k] || 'other talk'}`, 104, y); y += 50; }
+  if (!r.never && r.list[r.at]) { ctx.fillStyle = '#55616f'; ctx.font = `400 28px ${SANS}`; const l = wrap(ctx, `First real line: "${r.list[r.at].text}"`, w - 112); ctx.fillText(l.length > 1 ? clip(ctx, l[0] + ' ' + l[1], w - 112) : l[0], 56, h - 38); }
 }

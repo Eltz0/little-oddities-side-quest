@@ -24,6 +24,7 @@ p { margin: 0 0 12px; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: -.01em; text-decoration: none; min-height: 44px; }
 .brand svg { width: 30px; height: 22px; display: block; }
 .nav div { display: flex; gap: clamp(14px, 3vw, 32px); }
+.nav a { white-space: nowrap; }
 .nav div a { display: flex; align-items: center; min-height: 44px; font: 500 13px var(--mono); letter-spacing: .05em; text-transform: uppercase; text-decoration: none; }
 .nav div a:hover { text-decoration: underline; text-underline-offset: 6px; }
 h1 { font-weight: 500; font-size: clamp(36px, 5.6vw, 74px); line-height: 1.08; letter-spacing: -.045em; margin: clamp(26px, 5vw, 64px) auto 0; max-width: 17ch; text-wrap: balance; }
@@ -66,6 +67,43 @@ textarea:focus, input:focus { background: #fff; border-color: var(--blue); }
 h2 { font-weight: 500; font-size: clamp(28px, 3.6vw, 44px); line-height: 1.12; letter-spacing: -.04em; margin: 0 0 22px; text-wrap: balance; }
 h3 { font-weight: 600; font-size: 18px; letter-spacing: -.015em; margin: 0 0 6px; }
 .foot { max-width: 1120px; margin: 0 auto; padding: 56px clamp(6px, 2vw, 20px) 26px; display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: space-between; color: var(--soft); font-size: 15px; }
+.stage.ran textarea.input { min-height: 112px; height: 112px; }
+.two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin-bottom: 12px; }
+.two label, .top { display: block; margin: 0 0 6px 4px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
+.check input { width: 20px; height: 20px; accent-color: var(--blue); }
+input[type=range] { width: 100%; accent-color: var(--blue); min-height: 44px; }
+input[type=file] { max-width: 100%; font: 500 15px var(--font); }
+#result { margin-top: 16px; }
+.found { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 860px) { .found { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } .count { position: sticky; top: 14px; } }
+.count { border-radius: 20px; padding: clamp(20px, 3vw, 30px); animation: rise .4s both; }
+.count .where { font: 500 14px/1.4 var(--mono); overflow-wrap: anywhere; margin: 0; }
+.count .num { font-size: clamp(110px, 15vw, 190px); color: var(--lime); margin: 26px 0 8px -.04em; }
+.count .num.mid { font-size: clamp(84px, 11vw, 136px); }
+.count .num.long { font-size: clamp(56px, 7.4vw, 92px); }
+.count .what { font-size: 21px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; margin: 0 0 6px; max-width: 20ch; }
+.count .read { color: #b9c7d6; margin: 0 0 22px; max-width: 44ch; }
+.count .row { margin-top: 18px; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.list li { border-radius: 16px; background: var(--mist); padding: 16px 18px; animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; }
+.list q { quotes: none; font-weight: 600; font-size: 19px; line-height: 1.45; letter-spacing: -.015em; background: linear-gradient(transparent 58%, #d5f97c 58%, #d5f97c 94%, transparent 94%); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.list p { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; color: #3b4652; }
+.list h3 { overflow-wrap: anywhere; } .list li > div { color: #3b4652; overflow-wrap: anywhere; }
+.list li.stop { box-shadow: inset 5px 0 0 #e0483c; } .list li.look { box-shadow: inset 5px 0 0 #e8a823; } .list li.good { box-shadow: inset 5px 0 0 #3fa06c; }
+.panel { border-radius: 20px; background: var(--mist); padding: clamp(16px, 2.4vw, 24px); overflow-wrap: anywhere; animation: rise .45s .1s both; }
+.panel > :last-child { margin-bottom: 0; }
+.below { margin-top: 14px; }
+.scroll { overflow-x: auto; }
+canvas.view { display: block; width: 100%; height: auto; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); animation: rise .45s both; }
+.nothing { border-radius: 20px; padding: clamp(24px, 5vw, 48px); background: linear-gradient(150deg, #dcff83, #bdf03c); animation: rise .4s both; }
+.nothing h2 { margin: 0 0 8px; }
+.oops { border-radius: 16px; background: #fdeceb; color: #7a1a14; padding: 18px 20px; margin: 0; overflow-wrap: anywhere; }
+progress { width: 100%; height: 10px; accent-color: var(--blue); }
+.halves { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.halves > div { border-radius: 22px; padding: clamp(20px, 3vw, 30px); background: linear-gradient(160deg, #f1f6fc, #e4eefa); }
+.halves ul { margin: 0; padding-left: 19px; } .halves li { margin: 0 0 8px; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @media (max-width: 640px) { .hero, .stage { border-radius: 22px; } .hero { padding-inline: 14px; } .tabs button { padding: 0 14px; } .tabs { border-radius: 24px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { animation: none !important; transition: none !important; } }
@@ -78,32 +116,13 @@ h3 { font-weight: 600; font-size: 18px; letter-spacing: -.015em; margin: 0 0 6px
 .done button b { min-width: 32px; height: 32px; padding: 0 8px; border-radius: 999px; display: grid; place-items: center; background: #fff; font: 500 13px var(--mono); }
 .done button[aria-current=true] { background: var(--ink); color: #fff; }
 .done button[aria-current=true] b { background: var(--lime); color: var(--ink); }
-#result { margin-top: 16px; }
 .reading { border-radius: 20px; padding: clamp(20px, 4vw, 40px); min-height: 300px; }
 .reading .num { font-size: clamp(64px, 10vw, 112px); color: var(--lime); }
 .reading ol { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .reading li { font: 500 13px/1.4 var(--mono); padding: 5px 11px; border-radius: 8px; background: rgba(255, 255, 255, .1); overflow-wrap: anywhere; animation: rise .3s both; }
 .reading li.hit { background: var(--lime); color: var(--ink); }
-.found { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 860px) { .found { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } .count { position: sticky; top: 14px; } }
-.count { border-radius: 20px; padding: clamp(20px, 3vw, 30px); animation: rise .4s both; }
-.count .where { font: 500 14px/1.4 var(--mono); overflow-wrap: anywhere; margin: 0; }
-.count .num { font-size: clamp(110px, 15vw, 190px); color: var(--lime); margin: 26px 0 8px -.04em; }
-.count .what { font-size: 21px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; margin: 0 0 6px; max-width: 18ch; }
-.count .read { color: #b9c7d6; margin: 0 0 22px; }
-.count .row { display: flex; flex-wrap: wrap; gap: 8px; }
-.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.list li { border-radius: 16px; background: var(--mist); padding: 16px 18px; animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; }
-.list q { quotes: none; font-weight: 600; font-size: 19px; line-height: 1.45; letter-spacing: -.015em; background: linear-gradient(transparent 58%, #d5f97c 58%, #d5f97c 94%, transparent 94%); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.list p { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; color: #3b4652; }
-.nothing { border-radius: 20px; padding: clamp(24px, 5vw, 48px); background: linear-gradient(150deg, #dcff83, #bdf03c); animation: rise .4s both; }
-.nothing h2 { margin: 0 0 8px; }
-.oops { border-radius: 16px; background: #fdeceb; color: #7a1a14; padding: 18px 20px; margin: 0; overflow-wrap: anywhere; }
 .steps { margin: 0 0 12px; padding-left: 20px; } .steps li { margin: 0 0 6px; }
 #pane-live .cmd { margin: 10px 0 16px; }
-.halves { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
-.halves > div { border-radius: 22px; padding: clamp(20px, 3vw, 30px); background: linear-gradient(160deg, #f1f6fc, #e4eefa); }
-.halves ul { margin: 0; padding-left: 19px; } .halves li { margin: 0 0 8px; }
 </style>
 </head>
 <body>
@@ -349,6 +368,12 @@ function drawSky(ctx, w, h) {
 }
 function dark(ctx, x, y, w, h, r = 26) { const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#26303b'); g.addColorStop(1, '#0b1016'); box(ctx, x, y, w, h, r, g); }
 function sign(ctx, w, h, name) { ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#0b1016'; ctx.font = `600 24px ${TEXT}`; ctx.fillText(name, 48, h - 26); const n = ctx.measureText(name).width; ctx.font = `500 17px ${CODE}`; ctx.fillStyle = '#0b2f5e'; ctx.fillText('free and open source', 48 + n + 16, h - 27); const t = 'little oddities'; ctx.fillText(t, w - 48 - ctx.measureText(t).width, h - 27); }
+// A tool draws its own result. The frame puts the sky behind it and the name under it.
+const framed = size => ({ w: size.w + 96, h: size.h + 136 });
+function drawFramed(ctx, size, name, draw) {
+  const { w, h } = framed(size); drawSky(ctx, w, h); drawCloud(ctx, makeCloud(97, 300), 240, 70); drawCloud(ctx, makeCloud(388, 260, true), w - 190, 76); drawCloud(ctx, makeCloud(679, 340), w - 270, h - 36, 0, [[0, h - 54, w, h]], .8);
+  ctx.textBaseline = 'alphabetic'; ctx.save(); ctx.beginPath(); ctx.roundRect(48, 56, size.w, size.h, 26); ctx.clip(); ctx.translate(48, 56); draw(ctx); ctx.restore(); sign(ctx, w, h, name);
+}
 const SHOP = {"gift-guide.html":"\u003c!doctype html>\u003chtml lang=\"en\">\u003chead>\u003ctitle>The best candle gifts of 2026\u003c/title>\u003c/head>\n\u003cbody>\u003ch1>The best candle gifts of 2026\u003c/h1>\u003cp>Free shipping on orders over $40. Offer ends December 26, 2026.\u003c/p>\n\u003cscript type=\"application/ld+json\">{\"@type\":\"Product\",\"name\":\"Harbour candle\",\"offers\":{\"@type\":\"Offer\",\"price\":\"28.00\",\"priceValidUntil\":\"2026-12-31\"}}\u003c/script>\u003cfooter>&copy; 2026 Marlow Candle Co.\u003c/footer>\u003c/body>\u003c/html>\n","index.html":"\u003c!doctype html>\u003chtml lang=\"en\">\u003chead>\u003ctitle>Marlow Candle Co. | Hand poured candles\u003c/title>\u003cmeta name=\"description\" content=\"Small batch candles, poured weekly.\">\u003c/head>\n\u003cbody>\u003ch1>Candles that smell like somewhere\u003c/h1>\u003cp>Black Friday: 30% off everything with code DARK30\u003c/p>\u003cp>Refill jars coming Q4 2026\u003c/p>\u003cp>Poured by hand since 2016.\u003c/p>\u003cfooter>&copy; 2026 Marlow Candle Co.\u003c/footer>\u003c/body>\u003c/html>\n","journal.html":"\u003c!doctype html>\u003chtml lang=\"en\">\u003chead>\u003ctitle>How we picked our wax\u003c/title>\u003c/head>\n\u003cbody>\u003ch1>How we picked our wax\u003c/h1>\u003ctime datetime=\"2024-03-02\">2 March 2024\u003c/time>\u003cp>Published in March 2024. We tested nine waxes in 2023.\u003c/p>\u003cfooter>&copy; 2026 Marlow Candle Co.\u003c/footer>\u003c/body>\u003c/html>\n","workshops.html":"\u003c!doctype html>\u003chtml lang=\"en\">\u003chead>\u003ctitle>Workshops | Marlow Candle Co.\u003c/title>\u003c/head>\n\u003cbody>\u003ch1>Pour your own\u003c/h1>\u003cp>Winter workshop: register by 5 December 2026\u003c/p>\u003cp>Next date: February 20, 2027. Register by February 13, 2027.\u003c/p>\u003cfooter>&copy; 2026 Marlow Candle Co.\u003c/footer>\u003c/body>\u003c/html>\n"};
 // Pasted text can be a whole page's code or just its words.
 const readAny = (name, text) => (/\.html?$/i.test(name) || !/\.\w+$/.test(name) && /<(?:!doctype|html|head|body|div|p|footer|title|h1)\b/i.test(text) ? readHtml(text) : readSource(text));
@@ -392,7 +417,8 @@ const wait = ms => new Promise(r => setTimeout(r, calm ? 0 : ms));
 function saveBlob(name, blob) { const a = document.createElement('a'); a.download = name; a.href = URL.createObjectURL(blob); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
 const saveText = (name, text, type = 'text/plain') => saveBlob(name, new Blob([text], { type }));
 // Pictures are drawn at twice the size, so they stay sharp in a post.
-async function savePicture(name, size, draw) { if (document.fonts) await Promise.all(['500 20px "Plus Jakarta Sans"', '500 20px "DM Mono"'].map(f => document.fonts.load(f))).catch(() => {}); const c = document.createElement('canvas'); c.width = size.w * 2; c.height = size.h * 2; const x = c.getContext('2d'); x.scale(2, 2); draw(x); c.toBlob(b => saveBlob(name + '.png', b), 'image/png'); }
+const fontsIn = () => (document.fonts ? Promise.all(['500 20px "Plus Jakarta Sans"', '500 20px "DM Mono"'].map(f => document.fonts.load(f))).catch(() => {}) : Promise.resolve());
+async function savePicture(name, size, draw) { await fontsIn(); const c = document.createElement('canvas'); c.width = size.w * 2; c.height = size.h * 2; const x = c.getContext('2d'); x.scale(2, 2); draw(x); c.toBlob(b => saveBlob(name + '.png', b), 'image/png'); }
 async function copyText(button, text) { const was = button.textContent; let ok = true; try { await navigator.clipboard.writeText(text); } catch { const t = el('textarea'); t.value = text; document.body.append(t); t.select(); ok = document.execCommand && document.execCommand('copy'); t.remove(); } button.textContent = ok ? 'Copied' : "Couldn't copy"; setTimeout(() => { button.textContent = was; }, 1800); }
 function onDrop(box, input, take) {
   input.addEventListener('change', () => { if (input.files.length) take([...input.files]); input.value = ''; });
@@ -402,6 +428,20 @@ function onDrop(box, input, take) {
 }
 function openTab(id) { for (const b of document.querySelectorAll('[role=tab]')) { const on = b.id === id; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; $(b.getAttribute('aria-controls')).hidden = !on; } }
 document.querySelectorAll('[role=tab]').forEach((b, i, all) => { b.onclick = () => openTab(b.id); b.onkeydown = e => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (step) { const n = all[(i + step + all.length) % all.length]; openTab(n.id); n.focus(); } }; });
+// Every tool shows its answer the same way: one dark card with the number, and the details beside it.
+const button = (text, act, plain) => { const b = el('button', plain ? 'btn plain' : 'btn', text); b.onclick = () => act(b); return b; };
+const picture = (name, size, draw) => button('Save picture', () => savePicture(name, framed(size), x => drawFramed(x, size, name, draw)));
+const row = (...kids) => el('div', 'row', ...kids);
+const bullet = (cls, head, ...kids) => { const li = el('li', cls, el('h3', '', head), ...kids.filter(Boolean).map(k => (typeof k === 'string' ? el('div', '', k) : k))); return li; };
+const listOf = items => { const o = el('ol', 'list', ...items); [...o.children].forEach((li, i) => { li.style.animationDelay = `${Math.min(i, 12) * 90}ms`; }); return o; };
+const countCard = ({ where, num, what, read, buttons = [] }) => { const n = String(num); return el('div', 'count dark', where && el('p', 'where', where), el('div', 'num' + (n.length > 5 ? ' long' : n.length > 2 ? ' mid' : ''), n), el('p', 'what', what), read && el('p', 'read', read), buttons.length ? row(...buttons) : null); };
+function put(card, side, ...below) { $('stage').classList.add('ran'); $('result').replaceChildren(side ? el('div', 'found', card, side) : card, ...below.filter(Boolean).map(b => { b.classList.add('below'); return b; })); }
+function clear() { $('stage').classList.remove('ran'); $('result').replaceChildren(); }
+const oops = text => $('result').replaceChildren(el('p', 'oops', text));
+// The same drawing the saved picture uses, shown on the page.
+function view(size, draw, label) { const c = el('canvas', 'view'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', label); c.width = size.w * 2; c.height = size.h * 2; const go = () => { const x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); draw(x); }; go(); fontsIn().then(go); return c; }
+function onDemo(run) { $('demo').onclick = () => { $('stage').scrollIntoView({ block: 'start' }); run(); }; }
+document.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(b, $(b.dataset.copy).textContent); });
 // The clouds behind the headline.
 {
   const c = document.querySelector('.hero .sky'), x = c && c.getContext('2d');
@@ -428,14 +468,13 @@ function reading(name) {
 function show(entry) {
   const { name, s } = entry, out = $('result'); $('stage').classList.add('ran');
   $('done').hidden = sites.length < 2; $('done').replaceChildren(...sites.map(x => { const b = el('button', '', el('span', '', x.name), el('b', '', String(x.s.things))); b.setAttribute('aria-current', x === entry); b.onclick = () => show(x); return b; }));
-  const pic = el('button', 'btn', 'Save picture'), copy = el('button', 'btn plain', 'Copy as reply'); pic.onclick = () => savePicture(`lastyear-${name.replace(/[^\w.-]+/g, '-')}`, cardSize(), x => drawCard(x, name, s)); copy.onclick = () => copyText(copy, replyText(name, s)); const row = el('div', 'row', pic, copy), read = `${s.read} ${s.read === 1 ? 'page' : 'pages'} read`;
-  if (!s.things) { const box = el('div', 'nothing', el('p', 'where', name), el('h2', '', 'Up to date.'), el('p', '', `Nothing here is stale on ${entry.on}. ${read}. If a site draws its text with scripts, there may be words this can't see.`), row); row.className = 'cta'; row.style.justifyContent = 'flex-start'; return out.replaceChildren(box); }
+  const pic = el('button', 'btn', 'Save picture'), copy = el('button', 'btn plain', 'Copy as reply'); pic.onclick = () => savePicture(`lastyear-${name.replace(/[^\w.-]+/g, '-')}`, cardSize(), x => drawCard(x, name, s)); copy.onclick = () => copyText(copy, replyText(name, s)); const buttons = el('div', 'row', pic, copy), read = `${s.read} ${s.read === 1 ? 'page' : 'pages'} read`;
+  if (!s.things) { const box = el('div', 'nothing', el('p', 'where', name), el('h2', '', 'Up to date.'), el('p', '', `Nothing here is stale on ${entry.on}. ${read}. If a site draws its text with scripts, there may be words this can't see.`), buttons); buttons.className = 'cta'; buttons.style.justifyContent = 'flex-start'; return out.replaceChildren(box); }
   const num = el('div', 'num', String(s.things)), list = el('ol', 'list');
   flat(s).forEach((f, i) => { const li = el('li', '', el('q', '', f.quote.length > 140 ? f.quote.slice(0, 137) + '...' : f.quote), el('p', '', f.what[0].toUpperCase() + f.what.slice(1), el('span', 'tag', f.place + (f.line ? `, line ${f.line}` : '')))); li.style.animationDelay = `${Math.min(i, 12) * 110}ms`; list.append(li); });
-  out.replaceChildren(el('div', 'found', el('div', 'count dark', el('p', 'where', name), num, el('p', 'what', phrase(s.things)), el('p', 'read', `${read}, as of ${entry.on}`), row), list));
+  out.replaceChildren(el('div', 'found', el('div', 'count dark', el('p', 'where', name), num, el('p', 'what', phrase(s.things)), el('p', 'read', `${read}, as of ${entry.on}`), buttons), list));
 }
 function finish(name, on, results) { const entry = { name, on, s: summarize(results) }, i = sites.findIndex(x => x.name === name); if (i >= 0) sites.splice(i, 1); sites.unshift(entry); sites.length = Math.min(sites.length, 12); show(entry); }
-const oops = text => $('result').replaceChildren(el('p', 'oops', text));
 // Files and pasted pages are checked at once. The short steps in between only let you follow along.
 async function run(name, pages, on, slow = 0) {
   const mine = ++turn, results = checkPages(pages, dayFrom(on)); if (slow) { const tell = reading(name); for (let i = 0; i < results.length; i++) { await wait(slow); if (mine !== turn) return; tell(results[i], i + 1); } await wait(500); if (mine !== turn) return; } finish(name, on, results);
@@ -451,7 +490,6 @@ async function readSiteNow() {
 }
 $('live').onsubmit = e => { e.preventDefault(); readSiteNow(); };
 $('on').onchange = () => { if (!$('on').value) $('on').value = today(); if (live && !$('pane-live').hidden && $('site').value) readSiteNow(); else if (!$('pane-files').hidden) many(); else if ($('text').value.trim()) paste(); };
-document.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyText(b, $(b.dataset.copy).textContent); });
 if (live) { document.querySelectorAll('a[href="../"]').forEach(a => { a.href = 'https://github.com/Eltz0/little-oddities-side-quest'; }); $('live').hidden = false; $('how').hidden = true; openTab('tab-live'); }
 </script>
 </body>

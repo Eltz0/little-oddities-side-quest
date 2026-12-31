@@ -62,10 +62,10 @@ const DEMO = `1. Wide shot, Mara with short black hair walks along the pier in a
 function cardSize(r) { const p = lead(r); return { w: 1400, h: 196 + (p ? p.rows.length : 0) * 104 + 60 }; }
 const lead = r => [...r.people].sort((a, b) => b.changes - a.changes)[0];
 function drawCard(ctx, r) {
-  const { w, h } = cardSize(r), p = lead(r); ctx.fillStyle = '#fbeee6'; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#2a1416'; ctx.font = `700 50px ${SANS}`; ctx.fillText(headline(r), 48, 84); if (!p) return;
+  const { w, h } = cardSize(r), p = lead(r); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#0b1016'; ctx.font = `600 50px ${SANS}`; ctx.fillText(headline(r), 48, 84); if (!p) return;
   const cols = Math.min(6, r.shots.length), left = 220, cw = (w - left - 48) / cols;
   ctx.font = `600 24px ${SANS}`; for (let i = 0; i < cols; i++) ctx.fillText(`Shot ${i + 1}`, left + i * cw + 12, 156);
-  p.rows.forEach((row, k) => { const y = 176 + k * 104; ctx.fillStyle = '#2a1416'; ctx.font = `600 24px ${SANS}`; ctx.fillText(clip(ctx, row.name, left - 60), 48, y + 56);
-    row.cells.slice(0, cols).forEach((c, i) => { const x = left + i * cw; ctx.fillStyle = c.state === 'changed' ? '#e8482f' : c.text ? '#fffaf6' : '#f4dfd4'; ctx.fillRect(x, y, cw - 8, 96); ctx.fillStyle = c.state === 'changed' ? '#fff' : '#2a1416'; ctx.font = `${c.state === 'changed' ? 700 : 400} 23px ${SANS}`; if (c.state === 'gone') { ctx.fillStyle = '#a98576'; ctx.fillText('not said', x + 12, y + 56); } else wrap(ctx, c.text || '', cw - 32).slice(0, 3).forEach((l, n, all) => ctx.fillText(clip(ctx, l, cw - 30), x + 12, y + 56 - (all.length - 1) * 14 + n * 28)); }); });
+  p.rows.forEach((row, k) => { const y = 176 + k * 104; ctx.fillStyle = '#0b1016'; ctx.font = `600 24px ${SANS}`; ctx.fillText(clip(ctx, row.name, left - 60), 48, y + 56);
+    row.cells.slice(0, cols).forEach((c, i) => { const x = left + i * cw; ctx.fillStyle = c.state === 'changed' ? '#c8f751' : c.text ? '#eaf2fb' : '#f6f9fc'; ctx.fillRect(x, y, cw - 8, 96); ctx.fillStyle = '#0b1016'; ctx.font = `${c.state === 'changed' ? 600 : 400} 23px ${SANS}`; if (c.state === 'gone') { ctx.fillStyle = '#66727f'; ctx.fillText('not said', x + 12, y + 56); } else wrap(ctx, c.text || '', cw - 32).slice(0, 3).forEach((l, n, all) => ctx.fillText(clip(ctx, l, cw - 30), x + 12, y + 56 - (all.length - 1) * 14 + n * 28)); }); });
 }

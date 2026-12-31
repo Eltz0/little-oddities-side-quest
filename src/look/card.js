@@ -9,3 +9,9 @@ function drawSky(ctx, w, h) {
 }
 function dark(ctx, x, y, w, h, r = 26) { const g = ctx.createLinearGradient(x, y, x + w, y + h); g.addColorStop(0, '#26303b'); g.addColorStop(1, '#0b1016'); box(ctx, x, y, w, h, r, g); }
 function sign(ctx, w, h, name) { ctx.textBaseline = 'alphabetic'; ctx.fillStyle = '#0b1016'; ctx.font = `600 24px ${TEXT}`; ctx.fillText(name, 48, h - 26); const n = ctx.measureText(name).width; ctx.font = `500 17px ${CODE}`; ctx.fillStyle = '#0b2f5e'; ctx.fillText('free and open source', 48 + n + 16, h - 27); const t = 'little oddities'; ctx.fillText(t, w - 48 - ctx.measureText(t).width, h - 27); }
+// A tool draws its own result. The frame puts the sky behind it and the name under it.
+const framed = size => ({ w: size.w + 96, h: size.h + 136 });
+function drawFramed(ctx, size, name, draw) {
+  const { w, h } = framed(size); drawSky(ctx, w, h); drawCloud(ctx, makeCloud(97, 300), 240, 70); drawCloud(ctx, makeCloud(388, 260, true), w - 190, 76); drawCloud(ctx, makeCloud(679, 340), w - 270, h - 36, 0, [[0, h - 54, w, h]], .8);
+  ctx.textBaseline = 'alphabetic'; ctx.save(); ctx.beginPath(); ctx.roundRect(48, 56, size.w, size.h, 26); ctx.clip(); ctx.translate(48, 56); draw(ctx); ctx.restore(); sign(ctx, w, h, name);
+}

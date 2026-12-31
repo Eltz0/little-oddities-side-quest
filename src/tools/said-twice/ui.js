@@ -1,11 +1,7 @@
 function show() {
-  const out = $('out'); out.replaceChildren(); if (!$('text').value.trim()) return;
-  const r = findRepeats($('text').value, $('how').value / 100);
-  out.append(el('div', 'big', headline(r)));
-  const c = el('canvas', 'view'); c.setAttribute('role', 'img'); c.setAttribute('aria-label', headline(r)); paintInto(c, cardSize(r), x => drawCard(x, r)); out.append(c);
-  const b = el('button', '', 'Save picture'); b.onclick = () => savePicture('said-twice', cardSize(r), x => drawCard(x, r)); const row = el('div', 'row'); row.append(b); out.append(row);
-  if (r.groups.length) out.append(el('h2', '', 'The repeats'), el('p', 'soft', `Cutting them saves about ${Math.round(r.wasted)} seconds.`));
-  for (const g of r.groups) { const d = el('div', 'pair'); for (const i of g.at) { const p = el('p'); p.append(el('b', '', clock(r.all[i].from)), r.all[i].text); d.append(p); } out.append(d); }
+  if (!$('text').value.trim()) return clear(); const r = findRepeats($('text').value, $('how').value / 100), size = cardSize(r), draw = x => drawCard(x, r), top = r.groups[0], many = top && top.times > 2;
+  put(countCard({ num: many ? top.times + 'x' : r.pairs.length, what: many ? 'You made the same point' + (r.groups.length > 1 ? `, and ${r.groups.length - 1} more got repeated` : '') : r.pairs.length === 1 ? 'point said twice' : r.pairs.length ? 'points said twice' : 'repeats. You said everything once.', read: r.pairs.length ? `Cutting the repeats saves about ${Math.round(r.wasted)} seconds.` : null, buttons: [picture('said-twice', size, draw)] }), view(size, draw, headline(r)),
+    r.groups.length ? listOf(r.groups.map(g => el('li', 'pair', ...g.at.map(i => el('p', '', el('b', '', clock(r.all[i].from)), r.all[i].text))))) : null);
 }
 $('text').oninput = $('how').oninput = show;
-$('demo').onclick = () => { $('text').value = DEMO; show(); };
+onDemo(() => { $('text').value = DEMO; show(); });
