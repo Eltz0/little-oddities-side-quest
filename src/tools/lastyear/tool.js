@@ -45,7 +45,7 @@ body: `
 <div class="bar"><div class="tabs" role="tablist" aria-label="How to check"><button role="tab" id="tab-paste" aria-controls="pane-paste" aria-selected="true">Paste a page</button><button role="tab" id="tab-files" aria-controls="pane-files" aria-selected="false" tabindex="-1">Drop files</button><button role="tab" id="tab-live" aria-controls="pane-live" aria-selected="false" tabindex="-1">Live site</button></div>
 <label class="on">On this day <input type="date" id="on" min="2001-01-01" max="2099-12-31"></label></div>
 <div id="pane-paste" role="tabpanel" aria-labelledby="tab-paste">
-<textarea id="text" aria-label="The code of your page" spellcheck="false" placeholder="On your page, press Ctrl+U to see its code. Then Ctrl+A, Ctrl+C, and paste it here."></textarea>
+<textarea id="text" aria-label="The code of your page" spellcheck="false" placeholder="Paste a page's code or its text here. On a computer, Ctrl+U shows a page's code."></textarea>
 </div>
 <div id="pane-files" role="tabpanel" aria-labelledby="tab-files" hidden>
 <div class="drop" id="drop"><label for="file">Drop your site's files here</label><span class="soft small">HTML, Markdown, JSX, Vue and other text files. Up to 300 at once.</span><input type="file" id="file" multiple accept=".html,.htm,.md,.mdx,.txt,.js,.jsx,.ts,.tsx,.vue,.svelte,.astro,.php,.liquid,.njk,.hbs,.ejs,.erb"></div>
