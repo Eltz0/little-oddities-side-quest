@@ -3,7 +3,7 @@ const seek = (v, t) => new Promise((ok, no) => { v.onseeked = ok; v.onerror = ()
 const keep = v => { const k = Math.min(1, 700 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); return c; };
 function show(r, pics, name) {
   const draw = x => drawCard(x, r, pics), ok = r.times <= 2, n = Math.round(r.times);
-  put(countCard({ where: name, num: ok ? 'Yes' : n + 'x', what: ok ? 'It loops. Nobody will see the cut.' : 'harder than a normal frame change', read: advice(r) + (r.still ? ' This clip hardly moves, so even a small change shows.' : ''), buttons: [picture('does-it-loop', cardSize(), draw)] }), view(cardSize(), draw, `The last frame, the first frame, and both on top of each other. ${headline(r)}`));
+  put(countCard({ where: name, num: ok ? 'Yes' : n + 'x', what: ok ? 'It loops. The jump is close to a normal frame change.' : 'harder than a normal frame change', read: advice(r) + (r.still ? ' This clip hardly moves, so even a small change shows.' : ''), buttons: [picture('does-it-loop', cardSize(), draw)] }), view(cardSize(), draw, `The last frame, the first frame, and both on top of each other. ${headline(r)}`));
 }
 async function read(file) {
   const mine = ++job, out = $('result'), v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = URL.createObjectURL(file);

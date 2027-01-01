@@ -50,7 +50,7 @@ h1 span { display: block; padding-bottom: .1em; color: #e2ff9c; background: line
 label { font-weight: 600; font-size: 15px; }
 .field, textarea, select, input[type=text], input[type=date], input[type=number] { width: 100%; font: 500 16px/1.5 var(--font); color: var(--ink); background: var(--mist); border: 1px solid transparent; border-radius: 14px; padding: 12px 16px; min-height: 48px; }
 textarea { display: block; min-height: 150px; resize: vertical; font-weight: 400; }
-textarea:focus, input:focus { background: #fff; border-color: var(--blue); }
+textarea:focus, input:not([type=file]):focus { background: #fff; border-color: var(--blue); }
 ::placeholder { color: #66727f; opacity: 1; }
 .soft { color: var(--soft); }
 .small { font-size: 14.5px; }
@@ -89,6 +89,7 @@ input[type=file]:hover::file-selector-button { background: #e6f0fb; }
 .count .what { font-size: 21px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; margin: 0 0 6px; max-width: 20ch; }
 .count .read { color: #b9c7d6; margin: 0 0 22px; max-width: 44ch; }
 .count .row { margin-top: 18px; }
+.count.wide { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(18px, 4vw, 48px); align-items: center; position: static; } .count.wide .num { grid-row: 1 / span 4; margin: 0 0 0 -.04em; } .count.wide .what, .count.wide .read { max-width: 60ch; } .count.wide .read { margin-bottom: 0; } .count.wide .num { font-size: clamp(84px, 12vw, 150px); }
 .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .list li { border-radius: 16px; background: var(--mist); padding: 16px 18px; animation: rise .45s cubic-bezier(.2, .8, .2, 1) both; }
 .list q { quotes: none; font-weight: 600; font-size: 19px; line-height: 1.45; letter-spacing: -.015em; background: linear-gradient(transparent 58%, #d5f97c 58%, #d5f97c 94%, transparent 94%); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
@@ -128,7 +129,7 @@ progress { width: 100%; height: 10px; accent-color: var(--blue); }
 </section>
 <section class="wrap"><h2>What you get</h2><div class="halves">
 <div><h3>It looks for</h3><ul><li>Black at the start, at the end, or for a few frames in the middle</li><li>A picture that stops moving</li><li>Silence, a missing audio track, or sound that runs past the picture</li><li>Sound that is over the limit or very quiet, and a small draft export</li></ul></div>
-<div><h3>It misses</h3><ul><li>A still held on purpose. It looks the same as a frozen clip, so it asks and you decide.</li><li>A wrong clip or a typo</li><li>Your time, a little: a long 4K file is slow, because it reads every frame</li></ul></div>
+<div><h3>It misses</h3><ul><li>A still held on purpose. It looks the same as a frozen clip, so it asks and you decide.</li><li>A wrong clip or a typo</li><li>Speed on long 4K files. It reads every frame, so they take a while.</li></ul></div>
 </div></section>
 </main>
 <footer class="foot"><span>The export on this page is made up.</span><span>last-look, made by <a href="https://x.com/Kiropyyy">@Kiropyyy</a></span></footer>

@@ -5,7 +5,7 @@ function grid(p, r) {
 }
 function show() {
   if (!$('text').value.trim()) return clear(); const r = checkShots($('text').value, $('names').value); if (!r.people.length) { $('stage').classList.add('ran'); return oops("I couldn't find a character. Name them the same way in every line, or type the name above."); }
-  const n = r.people.reduce((s, p) => s + p.changes, 0), size = cardSize(r), draw = x => drawCard(x, r); put(countCard({ num: n, what: `${n === 1 ? 'change' : 'changes'} in ${r.shots.length} shots`, read: headline(r) + '.', buttons: [picture('same-jacket', size, draw)] }), el('div', '', ...r.people.map((p, i) => { const g = grid(p, r); if (i) g.classList.add('below'); return g; })));
+  const n = r.people.reduce((s, p) => s + p.changes, 0), size = cardSize(r), draw = x => drawCard(x, r); const card = countCard({ num: n, what: `${n === 1 ? 'change' : 'changes'} in ${r.shots.length} shots`, read: headline(r) + '.', buttons: [picture('same-jacket', size, draw)] }); card.classList.add('wide'); put(card, null, ...r.people.map(p => grid(p, r)));
 }
 $('text').oninput = $('names').oninput = show;
 onDemo(() => { $('text').value = DEMO; show(); });

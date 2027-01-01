@@ -11,8 +11,8 @@ function findLoop(frames) {
   for (let a = 0; a < first; a++) for (let b = n - last; b < n; b++) if (b > a + 1) { const size = gap(frames[b].d, frames[a].d), cost = size + (a + (n - 1 - b)) / n * usual * 1.5; if (cost < best.size + (best.a + (n - 1 - best.b)) / n * usual * 1.5) best = { a, b, size }; }
   return { usual, jump, times: jump / usual, best: { from: frames[best.a].t, to: frames[best.b].t, a: best.a, b: best.b, times: best.size / usual }, still: middle(steps) < .15 };
 }
-const headline = r => (r.times <= 2 ? 'It loops. Nobody will see the cut.' : `It jumps ${Math.round(r.times)} times harder than a normal frame`);
-const advice = r => (r.times <= 2 ? 'Leave it as it is.' : r.best.times <= 2 ? `Cut it from ${r.best.from.toFixed(2)} to ${r.best.to.toFixed(2)} seconds and it loops.` : r.best.times < r.times * .7 ? `The best cut is ${r.best.from.toFixed(2)} to ${r.best.to.toFixed(2)} seconds. It still jumps, but ${Math.round(r.best.times)} times instead of ${Math.round(r.times)}.` : 'No cut fixes it. Try a short crossfade, or generate the clip with the same first and last frame.');
+const headline = r => (r.times <= 2 ? 'It loops. The jump is close to a normal frame.' : `It jumps ${Math.round(r.times)} times harder than a normal frame`);
+const advice = r => (r.times <= 2 ? 'Watch it once, then leave it as it is.' : r.best.times <= 2 ? `Cut it from ${r.best.from.toFixed(2)} to ${r.best.to.toFixed(2)} seconds and it loops.` : r.best.times < r.times * .7 ? `The best cut is ${r.best.from.toFixed(2)} to ${r.best.to.toFixed(2)} seconds. It still jumps, but ${Math.round(r.best.times)} times instead of ${Math.round(r.times)}.` : 'No cut fixes it. Try a short crossfade, or generate the clip with the same first and last frame.');
 
 // A made-up clip: a boat bobs past a moon. It drifts on after the loop point, so the end doesn't meet the start.
 function drawDemo(ctx, t, s = W) {
