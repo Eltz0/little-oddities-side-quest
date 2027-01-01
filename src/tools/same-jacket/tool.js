@@ -1,8 +1,8 @@
 module.exports = {
 title: 'catch your character changing clothes between shots',
 about: 'Paste your AI video shot prompts and see where a character changes hair, clothes or props.',
-h1: ['Is your character', 'still wearing the same jacket?'],
-lead: 'Paste your AI video prompts, one shot per line. Every change of hair, clothes or props shows up in the grid.',
+h1: ['Still wearing', 'the same jacket?'],
+lead: 'Paste your AI video prompts, one shot per line. Every change in your character\'s hair, clothes or props shows up in the grid.',
 demo: 'Try made-up prompts',
 own: 'Check my prompts',
 libs: ['draw'],

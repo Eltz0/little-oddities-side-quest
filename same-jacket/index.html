@@ -67,14 +67,17 @@ textarea:focus, input:focus { background: #fff; border-color: var(--blue); }
 h2 { font-weight: 500; font-size: clamp(28px, 3.6vw, 44px); line-height: 1.12; letter-spacing: -.04em; margin: 0 0 22px; text-wrap: balance; }
 h3 { font-weight: 600; font-size: 18px; letter-spacing: -.015em; margin: 0 0 6px; }
 .foot { max-width: 1120px; margin: 0 auto; padding: 56px clamp(6px, 2vw, 20px) 26px; display: flex; flex-wrap: wrap; gap: 6px 20px; justify-content: space-between; color: var(--soft); font-size: 15px; }
-.stage.ran textarea.input { min-height: 112px; height: 112px; }
+.stage.ran textarea.input { min-height: 112px !important; height: 112px; }
 .two { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); margin-bottom: 12px; }
 .two label, .top { display: block; margin: 0 0 6px 4px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .check { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
 .check input { width: 20px; height: 20px; accent-color: var(--blue); }
 input[type=range] { width: 100%; accent-color: var(--blue); min-height: 44px; }
-input[type=file] { max-width: 100%; font: 500 15px var(--font); }
+input[type=file] { max-width: 100%; font: 500 15px var(--font); color: var(--soft); margin-top: 6px; }
+input[type=file]::file-selector-button { min-height: 44px; padding: 0 20px; margin-right: 12px; border: 0; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #b9c9da; color: var(--ink); font: 600 15px var(--font); cursor: pointer; }
+input[type=file]:hover::file-selector-button { background: #e6f0fb; }
+.drop input[type=file] { width: min(100%, 290px); }
 #result { margin-top: 16px; }
 .found { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 860px) { .found { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; } .count { position: sticky; top: 14px; } }
@@ -91,7 +94,7 @@ input[type=file] { max-width: 100%; font: 500 15px var(--font); }
 .list q { quotes: none; font-weight: 600; font-size: 19px; line-height: 1.45; letter-spacing: -.015em; background: linear-gradient(transparent 58%, #d5f97c 58%, #d5f97c 94%, transparent 94%); overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .list p { margin: 8px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; color: #3b4652; }
 .list h3 { overflow-wrap: anywhere; } .list li > div { color: #3b4652; overflow-wrap: anywhere; }
-.list li.stop { box-shadow: inset 5px 0 0 #e0483c; } .list li.look { box-shadow: inset 5px 0 0 #e8a823; } .list li.good { box-shadow: inset 5px 0 0 #3fa06c; }
+.list li.stop { background: #ffeeeb; } .list li.look { background: #fff6dd; }
 .panel { border-radius: 20px; background: var(--mist); padding: clamp(16px, 2.4vw, 24px); overflow-wrap: anywhere; animation: rise .45s .1s both; }
 .panel > :last-child { margin-bottom: 0; }
 .below { margin-top: 14px; }
@@ -114,8 +117,8 @@ table { border-collapse: separate; border-spacing: 6px; font-size: 15px; line-he
 <main>
 <header class="hero"><canvas class="sky" aria-hidden="true"></canvas>
 <nav class="nav"><a class="brand" href="../"><svg viewBox="0 0 30 22" aria-hidden="true"><rect x="12" y="2" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="18" y="2" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="6" y="8" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="12" y="8" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="18" y="8" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="24" y="8" width="5.2" height="5.2" rx="1" fill="#c8f751"/><rect x="0" y="14" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="6" y="14" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="12" y="14" width="5.2" height="5.2" rx="1" fill="#c8f751"/><rect x="18" y="14" width="5.2" height="5.2" rx="1" fill="#fff"/><rect x="24" y="14" width="5.2" height="5.2" rx="1" fill="#fff"/></svg>little oddities</a><div><a href="../">All tools</a><a href="https://github.com/Eltz0/little-oddities-side-quest/tree/main/same-jacket">Code</a></div></nav>
-<h1>Is your character <span>still wearing the same jacket?</span></h1>
-<p class="lede">Paste your AI video prompts, one shot per line. Every change of hair, clothes or props shows up in the grid.</p>
+<h1>Still wearing <span>the same jacket?</span></h1>
+<p class="lede">Paste your AI video prompts, one shot per line. Every change in your character's hair, clothes or props shows up in the grid.</p>
 <div class="cta"><button class="btn" id="demo">Try made-up prompts <i aria-hidden="true">&#8595;</i></button><a class="btn glass" href="#stage">Check my prompts</a></div>
 </header>
 <section class="stage" id="stage" aria-label="Try it">
