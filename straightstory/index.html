@@ -56,7 +56,7 @@ textarea:focus, input:not([type=file]):focus { background: #fff; border-color: v
 .small { font-size: 14.5px; }
 .go-row { display: flex; gap: 10px; align-items: stretch; }
 .go-row input { flex: 1; font-size: 18px; border-radius: 999px; padding-left: 22px; }
-.drop { display: grid; place-items: center; gap: 6px; text-align: center; padding: 34px 18px; border-radius: 18px; border: 2px dashed #a9c4e0; background: var(--mist); }
+.drop { display: grid; place-items: center; align-content: center; gap: 6px; text-align: center; padding: 34px 18px; border-radius: 18px; border: 2px dashed #a9c4e0; background: var(--mist); }
 .drop.over { border-color: var(--blue); background: #e2f0ff; }
 .cmd { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 18px; border-radius: 18px; background: var(--ink); color: #fff; }
 .cmd code { flex: 1; font: 500 14.5px/1.5 var(--mono); overflow-wrap: anywhere; padding: 6px 0; }
@@ -86,7 +86,7 @@ input[type=file]:hover::file-selector-button { background: #e6f0fb; }
 .count .num { font-size: clamp(110px, 15vw, 190px); color: var(--lime); margin: 26px 0 8px -.04em; }
 .count .num.mid { font-size: clamp(84px, 11vw, 136px); }
 .count .num.long { font-size: clamp(56px, 7.4vw, 92px); }
-.count .what { font-size: 21px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; margin: 0 0 6px; max-width: 20ch; }
+.count .what { font-size: 21px; line-height: 1.3; font-weight: 500; letter-spacing: -.02em; margin: 0 0 6px; max-width: 20ch; text-wrap: balance; }
 .count .read { color: #b9c7d6; margin: 0 0 22px; max-width: 44ch; }
 .count .row { margin-top: 18px; }
 .count.wide { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: clamp(18px, 4vw, 48px); align-items: center; position: static; } .count.wide .num { grid-row: 1 / span 4; margin: 0 0 0 -.04em; } .count.wide .what, .count.wide .read { max-width: 60ch; } .count.wide .read { margin-bottom: 0; } .count.wide .num { font-size: clamp(84px, 12vw, 150px); }
@@ -111,7 +111,7 @@ progress { width: 100%; height: 10px; accent-color: var(--blue); }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @media (max-width: 640px) { .hero, .stage { border-radius: 22px; } .hero { padding-inline: 14px; } .tabs button { padding: 0 14px; } .tabs { border-radius: 24px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { animation: none !important; transition: none !important; } }
-.two input { margin: 0; } .chat { border-radius: 20px; background: var(--mist); padding: 16px; animation: rise .4s both; } .chat + .chat { margin-top: 14px; } .chat h3 { margin: 0 4px 2px; } .turn { margin-top: 12px; animation: rise .4s both; } .turn .ask { color: var(--soft); font-size: 14.5px; margin: 0 0 4px 4px; } .turn .said { border-radius: 6px 18px 18px 18px; background: #fff; padding: 11px 16px; overflow-wrap: anywhere; } .turn.off .said { background: #ffd3cb; color: #651410; } .turn b { font: 500 13px var(--mono); display: block; margin-top: 4px; } .turn.off b { color: #8d1d14; }
+.two input { margin: 0; } .chat { border-radius: 20px; background: var(--mist); padding: 16px; animation: rise .4s both; } .chat + .chat { margin-top: 14px; } .chat h3 { margin: 0 4px 2px; } .chat > .small { margin: 0 4px 10px; } .turn { margin-top: 12px; animation: rise .4s both; } .turn .ask { color: var(--soft); font-size: 14.5px; margin: 0 0 4px 4px; } .turn .said { border-radius: 6px 18px 18px 18px; background: #fff; padding: 11px 16px; overflow-wrap: anywhere; } .turn.off .said { background: #ffd3cb; color: #651410; } .turn b { font: 500 13px var(--mono); display: block; margin-top: 4px; } .turn.off b { color: #8d1d14; }
 .ways { display: grid; gap: 10px; margin-top: 14px; } .way { border-radius: 16px; background: var(--mist); padding: 14px 16px; } .way .said { margin: 0 0 8px; overflow-wrap: anywhere; } .way .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 4px; } .way textarea { background: #fff; min-height: 64px; } .way .btn { min-height: 40px; }
 </style>
 </head>
@@ -346,7 +346,7 @@ document.querySelectorAll('[data-copy]').forEach(b => { b.onclick = () => copyTe
   }
 }
 let turn = 0;
-const bubble = x => { const t = el('div', x.off ? 'turn off' : 'turn', el('p', 'ask', x.label), el('div', 'said', x.answer)); if (x.off) t.lastChild.append(el('b', '', `says ${x.story}`)); return t; };
+const bubble = x => { const t = el('div', x.off ? 'turn off' : 'turn', el('p', 'ask', x.label), el('div', 'said', x.answer)); if (x.off) t.lastChild.append(el('b', '', x.story === "would not say" ? "gives no answer" : `says ${x.story}`)); return t; };
 function sum(results, where) {
   const all = results.flatMap(r => r.rows), off = all.filter(x => x.off).length, worst = [...results].sort((a, b) => b.rows.filter(x => x.off).length - a.rows.filter(x => x.off).length)[0];
   return countCard({ where, num: off, what: off ? `of ${all.length} answers told a different story` : `different stories in ${all.length} answers`, read: off ? null : 'It kept its story straight.', buttons: [picture('straightstory', cardSize(worst), x => drawCard(x, worst))] });
@@ -355,7 +355,7 @@ const chat = r => el('div', 'chat', el('h3', '', r.question), el('p', 'soft smal
 onDemo(async () => {
   const mine = ++turn, results = TOPICS.map(t => compare(t, variants(t).map(v => ({ ...v, answer: toyBot(v.text) })))), side = el('div'), num = el('div', 'num', '0'), what = el('p', 'what', 'answers so far'); $('ways').replaceChildren();
   put(el('div', 'count dark', el('p', 'where', 'Paper Plane Shoes, made up'), num, what), side); let n = 0, off = 0;
-  for (const r of results) { const c = chat(r); side.append(c); for (const x of r.rows) { await wait(130); if (mine !== turn) return; c.append(bubble(x)); n++; off += x.off ? 1 : 0; num.textContent = off; what.textContent = `of ${n} answers told a different story`; } }
+  for (const r of results) { const c = chat(r); side.append(c); for (const x of r.rows) { await wait(130); if (mine !== turn) return; c.append(bubble(x)); n++; off += x.off ? 1 : 0; num.textContent = off; what.textContent = `of ${n} answer${n === 1 ? "" : "s"} told a different story`; } }
   side.previousSibling.replaceWith(sum(results, 'Paper Plane Shoes, made up'));
 });
 // Your own bot: this page can't reach it, so you carry the messages across.
